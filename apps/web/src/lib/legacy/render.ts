@@ -176,7 +176,9 @@ export function gallery(images: GalleryImage[], name: string) {
   }
   const items = images
     .map((img, i) => {
-      const s630 = img.src.replace(/(\.\w+)$/, "-630x630$1");
+      // Imagen principal: el tamaño más chico del srcset que cubra 630px. No se arma "-630x630" a mano porque
+      // WordPress no generó esa variante para todas las fotos (283 no existen) y quedaba la imagen rota.
+      const s630 = pickAtLeast(img.srcset, 630) ?? img.src;
       const alt = esc(img.alt || name);
       const srcset = img.srcset ? ` srcset="${esc(img.srcset)}" sizes="(max-width: 630px) 100vw, 630px"` : "";
       return `<div data-thumb="${esc(img.thumb ?? img.src)}" data-thumb-alt="${alt}" class="woocommerce-product-gallery__image"><a href="${esc(img.src)}"><img width="630" height="630" src="${esc(img.srcset ? s630 : img.src)}" class="${i === 0 ? "wp-post-image" : ""}" alt="${alt}" data-src="${esc(img.src)}" data-large_image="${esc(img.src)}" decoding="async"${i ? ' loading="lazy"' : ""}${srcset} /></a></div>`;
@@ -259,4 +261,16 @@ ${items}
 \t\t<strong>Subtotal:</strong> ${wcPrice(subtotalCents)}\t</p>
 \t<p class="woocommerce-mini-cart__buttons buttons"><a href="/carrito/" class="button wc-forward">Ver carrito</a><a href="/checkout/" class="button checkout wc-forward">Finalizar compra</a></p>
 `;
+}
+
+/** Del srcset ("url 300w, url 1024w, …") devuelve la URL de menor ancho que sea >= min, o null si ninguna llega. */
+export function pickAtLeast(srcset: string | null | undefined, min: number): string | null {
+  if (!srcset) return null;
+  const cands = srcset
+    .split(",")
+    .map((s) => s.trim().split(/\s+/))
+    .map(([url, w]) => ({ url: url!, w: Number(String(w ?? "").replace(/w$/, "")) }))
+    .filter((c) => c.url && Number.isFinite(c.w) && c.w >= min)
+    .sort((a, b) => a.w - b.w);
+  return cands[0]?.url ?? null;
 }
