@@ -220,6 +220,47 @@
     cons.forEach(function (c) { io.observe(c); });
   })();
 
+  // Foto que no carga (p.ej. origen de medios caído): placeholder propio en vez del ícono roto del navegador
+  function imgFallback(img) {
+    if (img.dataset.fzFallback) return;
+    img.dataset.fzFallback = "1";
+    img.removeAttribute("srcset");
+    img.src = "/placeholder-producto.svg";
+  }
+  $$("li.product img, .woocommerce-product-gallery img, .woocommerce-cart-form img, .elementor-menu-cart__product-image img").forEach(function (img) {
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) imgFallback(img);
+    else img.addEventListener("error", function () { imgFallback(img); }, { once: true });
+  });
+
+  // Aparición suave al hacer scroll (tarjetas y bloques del contenido). Respeta prefers-reduced-motion
+  // y sólo oculta lo que todavía no se ve: sin JS o sin IntersectionObserver todo queda visible.
+  (function () {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !("IntersectionObserver" in window)) return;
+    var targets = [];
+    $$("#main ul.products").forEach(function (ul) {
+      // Las grillas con scroll horizontal (home) aparecen como bloque; las demás, tarjeta por tarjeta
+      if (getComputedStyle(ul).overflowX !== "visible") targets.push(ul);
+      else $$(":scope > li.product", ul).forEach(function (li, i) { li.style.setProperty("--fzt-delay", (i % 5) * 60 + "ms"); targets.push(li); });
+    });
+    $$("#main .elementor-widget-heading, #main .elementor-widget-icon-box, #main .elementor-toggle-item, #main .elementor-widget-n-carousel").forEach(function (el) { targets.push(el); });
+    var vh = window.innerHeight;
+    targets = targets.filter(function (el) { return el.getBoundingClientRect().top > vh; });
+    if (!targets.length) return;
+    document.documentElement.classList.add("fz-motion");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        el.classList.add("is-in");
+        io.unobserve(el);
+        // Terminada la entrada se limpian las clases para que no interfieran con el hover
+        setTimeout(function () { el.classList.remove("fz-reveal", "is-in"); el.style.removeProperty("--fzt-delay"); }, 900);
+      });
+    }, { rootMargin: "0px 0px -5% 0px", threshold: 0.01 });
+    targets.forEach(function (el) { el.classList.add("fz-reveal"); io.observe(el); });
+  })();
+
   // Buscador: siempre busca productos (misma URL que WP: /?s=term&post_type=product)
   $$("form.dgwt-wcas-search-form").forEach(function (f) { f.setAttribute("action", "/"); });
 

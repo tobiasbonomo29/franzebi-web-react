@@ -40,3 +40,26 @@ export function template(name: TemplateName): LegacyTemplate {
 export function fill(html: string, values: Record<string, string>) {
   return html.replace(/<!--fz:([a-z0-9:-]+)-->/g, (_, k: string) => values[k] ?? "");
 }
+
+/**
+ * Textos de la plantilla del tema que quedaron en inglés en WordPress (login, 404, mini-carrito).
+ * Se traducen al armar la página para que sobrevivan a una regeneración de las plantillas.
+ */
+const COPY: Array<[string, string]> = [
+  ['<label for="login-tab">Sign In</label>', '<label for="login-tab">Ingresar</label>'],
+  ['value="Sign In">Sign In<i', 'value="Sign In">Ingresar<i'],
+  [">Create Account<i", ">Crear cuenta<i"],
+  ["<h4>Create Account</h4>", "<h4>Crear cuenta</h4>"],
+  ["<h4>Welcome Back</h4>", "<h4>¡Hola de nuevo!</h4>"],
+  ["<h5>Please sign in to access your full account</h5>", "<h5>Ingresá para ver tus pedidos y datos de tu cuenta</h5>"],
+  ["Oops, It Looks like you’ve wandered into the wrong field.", "No encontramos esta página"],
+  ["Sorry! We can’t find the content you’re looking for.\nTry to search again or go back to", "Puede que el enlace haya cambiado o que el producto ya no esté disponible.\nProbá buscarlo o volvé a la"],
+  ['<a href="/">Home Page</a>', '<a href="/">página de inicio</a>'],
+  ['<span class="font-h4 label">Cart</span>', '<span class="font-h4 label">Carrito</span>'],
+];
+
+export function localize(html: string) {
+  let out = html;
+  for (const [a, b] of COPY) out = out.split(a).join(b);
+  return out;
+}
