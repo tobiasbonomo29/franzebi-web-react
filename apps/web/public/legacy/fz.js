@@ -259,6 +259,23 @@
       });
     }, { rootMargin: "0px 0px -5% 0px", threshold: 0.01 });
     targets.forEach(function (el) { el.classList.add("fz-reveal"); io.observe(el); });
+    // Respaldo: con un scroll muy rápido (tecla Fin, anclas) el observer puede no ver pasar un bloque;
+    // todo lo que ya quedó por encima del borde inferior se muestra igual.
+    var pending = targets.slice();
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking || !pending.length) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        var h = window.innerHeight;
+        pending = pending.filter(function (el) {
+          if (el.classList.contains("is-in") || !el.classList.contains("fz-reveal")) return false;
+          if (el.getBoundingClientRect().top < h) { el.classList.add("is-in"); io.unobserve(el); setTimeout(function () { el.classList.remove("fz-reveal", "is-in"); el.style.removeProperty("--fzt-delay"); }, 900); return false; }
+          return true;
+        });
+      });
+    }, { passive: true });
   })();
 
   // Buscador: siempre busca productos (misma URL que WP: /?s=term&post_type=product)
