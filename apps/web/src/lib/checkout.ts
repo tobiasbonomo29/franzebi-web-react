@@ -17,8 +17,8 @@ import { getCart, getCartRequest, loadSnapshots } from "./cart";
 import { loadCommerceConfig } from "./config";
 import { MiCorreoQuoter } from "./correo";
 import { sendOrderEmails } from "./email";
-import { env } from "./env";
 import { adminClient } from "./supabase";
+import { getBankDetails } from "./bank-details";
 
 export const destinationSchema = z.object({
   postcode: z.string().trim().max(10),
@@ -167,7 +167,7 @@ export async function placeOrder(input: z.infer<typeof placeSchema>) {
     number: row.order_number, email: input.billing.email, customerName: `${input.billing.firstName} ${input.billing.lastName}`,
     status: status === "on_hold" ? "En espera de validación de pago" : status, paymentLabel: c.totals.payment === "cash" ? "Efectivo" : "Transferencia bancaria",
     deliveryLabel: c.totals.shipping.label, lines: c.totals.lines, subtotalCents: c.totals.subtotalCents, shippingCents: c.totals.shippingCents,
-    cashDiscountCents: c.totals.cashDiscountCents, totalCents: c.totals.totalCents, bankDetails: env().BANK_TRANSFER_DETAILS,
+    cashDiscountCents: c.totals.cashDiscountCents, totalCents: c.totals.totalCents, bankDetails: c.totals.payment === "bank_transfer" ? await getBankDetails() : undefined,
   });
   if (!mail.sent) await adminClient().from("audit_logs").insert({ action: "email_failed", entity: "orders", entity_id: row.order_id, after: { reason: mail.error?.slice(0, 200) } });
   return { orderId: row.order_id, number: row.order_number, status };

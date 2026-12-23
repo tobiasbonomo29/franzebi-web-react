@@ -16,6 +16,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <Link href="/admin/productos/">Productos y stock</Link>
         <Link href="/admin/sync/">Sincronización</Link>
         <Link href="/admin/clientes/">Clientes</Link>
+        <Link href="/admin/transferencia/">Datos de transferencia</Link>
         {me.role === "admin" && <Link href="/admin/configuracion/">Configuración</Link>}
         {me.role === "admin" && <Link href="/admin/auditoria/">Auditoría</Link>}
         <Link href="/">← Ver tienda</Link>

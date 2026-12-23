@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { LegacyPage } from "@/components/LegacyPage";
 import { getSessionProfile } from "@/lib/auth";
-import { env } from "@/lib/env";
 import { esc, wcPrice } from "@/lib/legacy/render";
 import { ORDER_STATUS, orderDetailsHtml, type OrderItemRow, type OrderRow } from "@/lib/legacy/order-view";
 import { template } from "@/lib/legacy/templates";
 import { userClient } from "@/lib/supabase";
+import { getBankDetails } from "@/lib/bank-details";
 
 export const metadata: Metadata = { title: { absolute: template("account").title }, robots: { index: false, follow: true } };
 
@@ -92,7 +92,7 @@ ${profile.role === "admin" || profile.role === "operator" ? `<p><a class="button
           .map((x) => `<li class="woocommerce-OrderUpdate comment note"><div class="woocommerce-OrderUpdate-inner comment_container"><div class="woocommerce-OrderUpdate-text comment-text"><p class="woocommerce-OrderUpdate-meta meta">${fmtDate(x.created_at)}</p><div class="woocommerce-OrderUpdate-description description"><p>${esc(x.note)}</p></div><div class="clear"></div></div><div class="clear"></div></div></li>`)
           .join("")}</ol>`
       : "";
-    content = updates + orderDetailsHtml(o as OrderRow, (items ?? []) as OrderItemRow[], { thankyou: false, bankDetails: o.status === "on_hold" ? env().BANK_TRANSFER_DETAILS : null });
+    content = updates + orderDetailsHtml(o as OrderRow, (items ?? []) as OrderItemRow[], { thankyou: false, bankDetails: o.status === "on_hold" ? await getBankDetails() : null });
   } else {
     notFound();
   }
