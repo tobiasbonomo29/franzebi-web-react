@@ -24,6 +24,8 @@ export interface SourcePage {
 export interface CatalogSource {
   readonly name: string; // "alegra"
   fetchPage(cursor: string | null): Promise<SourcePage>;
+  /** Opcional: todo el origen de una vez (p.ej. con páginas en paralelo). Si existe, el motor lo prefiere. */
+  fetchAll?(opts: { maxPages?: number }): Promise<Omit<SourcePage, "next">>;
 }
 
 export interface StoredProductState {

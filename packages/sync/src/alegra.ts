@@ -23,6 +23,10 @@ export interface AlegraConfig {
   pageSize?: number; // Alegra máx 30
   fetchImpl?: typeof fetch;
   minIntervalMs?: number; // espaciado entre requests (default 450 ms ≈ 133/min)
+  /** Páginas pedidas en paralelo en fetchAll (default 6). Alegra tarda 1–4 s por página. */
+  pageConcurrency?: number;
+  /** Corte por request (default 30 s). */
+  requestTimeoutMs?: number;
 }
 
 interface AlegraPriceList { id: string | number; name: string; currency?: { code?: string } | string | null; status?: string }
@@ -48,24 +52,35 @@ export class AlegraSource implements CatalogSource {
     if (!cfg.email || !cfg.token) throw new Error("Faltan ALEGRA_API_EMAIL / ALEGRA_API_TOKEN en el entorno");
   }
 
-  private lastCall = 0;
+  /** Próximo turno libre: espacia el INICIO de cada request aunque haya varias en vuelo (rate limit 150/min). */
+  private nextSlot = 0;
   private async get<T>(path: string): Promise<T> {
     const f = this.cfg.fetchImpl ?? fetch;
     // Alegra: 150 requests/min (X-Rate-Limit-Limit). Se espacian las llamadas y se respeta el 429.
-    const BACKOFF_5XX = [5_000, 15_000, 30_000, 60_000];
-    for (let attempt = 0; attempt <= BACKOFF_5XX.length; attempt++) {
-      const wait = this.lastCall + (this.cfg.minIntervalMs ?? 450) - Date.now();
-      if (wait > 0) await sleep(wait);
-      this.lastCall = Date.now();
-      const res = await f(`${this.cfg.baseUrl ?? "https://api.alegra.com/api/v1"}${path}`, {
-        headers: {
-          Authorization: "Basic " + Buffer.from(`${this.cfg.email}:${this.cfg.token}`).toString("base64"),
-          Accept: "application/json",
-        },
-      });
+    // Los cortes de red ("fetch failed", timeout) se reintentan igual que un 5xx: uno solo no debe abortar el sync.
+    const BACKOFF = [5_000, 15_000, 30_000, 60_000];
+    const interval = this.cfg.minIntervalMs ?? 450;
+    for (let attempt = 0; attempt <= BACKOFF.length; attempt++) {
+      const slot = Math.max(this.nextSlot, Date.now());
+      this.nextSlot = slot + interval;
+      if (slot > Date.now()) await sleep(slot - Date.now());
+      let res: Response;
+      try {
+        res = await f(`${this.cfg.baseUrl ?? "https://api.alegra.com/api/v1"}${path}`, {
+          headers: {
+            Authorization: "Basic " + Buffer.from(`${this.cfg.email}:${this.cfg.token}`).toString("base64"),
+            Accept: "application/json",
+          },
+          signal: AbortSignal.timeout(this.cfg.requestTimeoutMs ?? 30_000),
+        });
+      } catch (e) {
+        if (attempt === BACKOFF.length) throw Object.assign(new Error(`Alegra sin respuesta en ${path.split("?")[0]}: ${(e as Error).message}`), { retryable: true });
+        await sleep(BACKOFF[attempt]!);
+        continue;
+      }
       if (res.status === 429 || res.status >= 500) {
-        if (attempt === BACKOFF_5XX.length) throw Object.assign(new Error(`Alegra HTTP ${res.status} en ${path.split("?")[0]}`), { retryable: true });
-        await sleep(res.status === 429 ? Number(res.headers.get("x-rate-limit-reset") ?? 60) * 1000 : BACKOFF_5XX[attempt]!);
+        if (attempt === BACKOFF.length) throw Object.assign(new Error(`Alegra HTTP ${res.status} en ${path.split("?")[0]}`), { retryable: true });
+        await sleep(res.status === 429 ? Number(res.headers.get("x-rate-limit-reset") ?? 60) * 1000 : BACKOFF[attempt]!);
         continue;
       }
       if (!res.ok) throw Object.assign(new Error(`Alegra HTTP ${res.status} en ${path.split("?")[0]}`), { retryable: false });
@@ -92,6 +107,44 @@ export class AlegraSource implements CatalogSource {
     const start = Number(cursor ?? 0);
     const limit = Math.min(this.cfg.pageSize ?? 30, 30);
     const items = await this.get<AlegraItem[]>(`/items?start=${start}&limit=${limit}&order_field=id`);
+    return { ...this.normalize(items, lists), next: items.length < limit ? null : String(start + limit) };
+  }
+
+  /**
+   * Todo el catálogo con varias páginas en vuelo a la vez. Pedidas de a una, las ~95 páginas tardan 6–10 min
+   * (más que el maxDuration de 300 s del cron en Vercel). El total sale de `metadata=true`; el resultado queda
+   * en el mismo orden que la paginación secuencial.
+   */
+  async fetchAll(opts: { maxPages?: number } = {}): Promise<Omit<SourcePage, "next">> {
+    const lists = await this.resolveLists();
+    const limit = Math.min(this.cfg.pageSize ?? 30, 30);
+    const first = await this.get<{ metadata?: { total?: number }; data?: AlegraItem[] }>(`/items?start=0&limit=${limit}&order_field=id&metadata=true`);
+    const total = Number(first.metadata?.total);
+    if (!Number.isFinite(total) || !Array.isArray(first.data)) throw new Error("Alegra no devolvió metadata.total en /items");
+    const pageCount = Math.min(Math.ceil(total / limit), opts.maxPages ?? Infinity);
+    const pages: AlegraItem[][] = new Array(Math.max(pageCount, 1));
+    pages[0] = first.data;
+    let nextIdx = 1;
+    const worker = async () => {
+      while (nextIdx < pageCount) {
+        const i = nextIdx++;
+        pages[i] = await this.get<AlegraItem[]>(`/items?start=${i * limit}&limit=${limit}&order_field=id`);
+      }
+    };
+    await Promise.all(Array.from({ length: Math.max(1, this.cfg.pageConcurrency ?? 6) }, worker));
+    // Si se agregaron ítems mientras se paginaba, la última página puede venir llena: se sigue en secuencia.
+    let start = pageCount * limit;
+    while (pageCount < (opts.maxPages ?? Infinity) && pages[pageCount - 1]?.length === limit) {
+      const more = await this.get<AlegraItem[]>(`/items?start=${start}&limit=${limit}&order_field=id`);
+      if (!more.length) break;
+      pages.push(more);
+      start += limit;
+      if (more.length < limit) break;
+    }
+    return this.normalize(pages.flat(), lists);
+  }
+
+  private normalize(items: AlegraItem[], lists: { retail: string; wholesale: string | null }): Omit<SourcePage, "next"> {
     const records: CatalogRecord[] = [];
     const rejects: SourcePage["rejects"] = [];
     for (const it of items) {
@@ -120,6 +173,6 @@ export class AlegraSource implements CatalogSource {
         active: (it.status ?? "active") === "active",
       });
     }
-    return { records, rejects, next: items.length < limit ? null : String(start + limit) };
+    return { records, rejects };
   }
 }

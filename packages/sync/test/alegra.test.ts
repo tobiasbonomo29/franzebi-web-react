@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { AlegraSource } from "../src/index.js";
 
 const fakeFetch = (routes: Record<string, unknown>): typeof fetch =>
@@ -48,6 +48,43 @@ describe("adaptador Alegra", () => {
     expect(page.records[0]).toMatchObject({ retailPriceCents: 5200000, wholesalePriceCents: 4600000, stock: 7, imageUrls: [] });
     const srcUsd = new AlegraSource({ email: "e", token: "t", retailPriceListName: "ARABES MAYORISTA usd", wholesalePriceListName: "MAYORISTA", fetchImpl: fakeFetch(real), minIntervalMs: 0 });
     await expect(srcUsd.fetchPage(null)).rejects.toThrow(/No existe lista ARS/);
+  });
+
+  it("reintenta cortes de red en vez de abortar el sync", async () => {
+    let calls = 0;
+    const flaky = (async (url: string | URL) => {
+      const path = String(url).replace("https://api.alegra.com/api/v1", "").split("?")[0]!;
+      if (path === "/items" && calls++ === 0) throw new TypeError("fetch failed");
+      return new Response(JSON.stringify((routes as Record<string, unknown>)[path]), { status: 200 });
+    }) as typeof fetch;
+    vi.useFakeTimers();
+    try {
+      const src = new AlegraSource({ email: "e", token: "t", retailPriceListName: "General", wholesalePriceListName: "MAYORISTA", fetchImpl: flaky, minIntervalMs: 0 });
+      const p = src.fetchPage(null);
+      await vi.runAllTimersAsync();
+      expect((await p).records).toHaveLength(2);
+      expect(calls).toBe(2);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("fetchAll baja las páginas en paralelo y conserva el orden", async () => {
+    const total = 95;
+    const items = Array.from({ length: total }, (_, i) => ({ id: i + 1, name: `P${i + 1}`, reference: `SKU${i + 1}`, status: "active", price: [{ id: "1", price: 100 }] }));
+    let inFlight = 0, maxInFlight = 0;
+    const paged = (async (url: string | URL) => {
+      const u = new URL(String(url));
+      if (u.pathname.endsWith("/price-lists")) return new Response(JSON.stringify(routes["/price-lists"]), { status: 200 });
+      inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      const start = Number(u.searchParams.get("start")), limit = Number(u.searchParams.get("limit"));
+      const data = items.slice(start, start + limit);
+      return new Response(JSON.stringify(u.searchParams.get("metadata") ? { metadata: { total }, data } : data), { status: 200 });
+    }) as typeof fetch;
+    const src = new AlegraSource({ email: "e", token: "t", retailPriceListName: "General", wholesalePriceListName: "MAYORISTA", fetchImpl: paged, minIntervalMs: 0, pageConcurrency: 3 });
+    const all = await src.fetchAll();
+    expect(all.records.map((r) => r.sku)).toEqual(items.map((i) => i.reference));
+    expect(maxInFlight).toBeGreaterThan(1);
   });
 
   it("exige credenciales por entorno", () => {

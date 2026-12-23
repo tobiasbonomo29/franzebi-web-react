@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { validateImage, type ImageLimits, DEFAULT_IMAGE_LIMITS } from "@franzebi/domain";
-import type { CatalogRecord, CatalogSource, CatalogStore, ImageFetcher, SyncStats, ValidatedImage } from "./types.js";
+import type { CatalogRecord, CatalogSource, CatalogStore, ImageFetcher, SourcePage, SyncStats, ValidatedImage } from "./types.js";
 
 /**
  * Motor de sincronización idempotente.
@@ -62,16 +62,23 @@ export async function runCatalogSync(
   let cursor: string | null = null;
   let pages = 0;
   try {
-    do {
-      const page = await source.fetchPage(cursor);
+    const take = async (page: Omit<SourcePage, "next">) => {
       for (const r of page.rejects) {
         stats.errors++;
         await store.recordError(jobId, { stage: "normalize", sourceId: r.sourceId, sku: r.sku, code: r.code, message: r.message, retryable: false, payloadSummary: r.payload });
       }
       all.push(...page.records);
-      cursor = page.next;
-      pages++;
-    } while (cursor && pages < (opts.maxPages ?? 1000));
+    };
+    if (source.fetchAll) {
+      await take(await source.fetchAll({ maxPages: opts.maxPages }));
+    } else {
+      do {
+        const page = await source.fetchPage(cursor);
+        await take(page);
+        cursor = page.next;
+        pages++;
+      } while (cursor && pages < (opts.maxPages ?? 1000));
+    }
   } catch (e) {
     stats.errors++;
     await store.recordError(jobId, { stage: "source", code: "source_unavailable", message: (e as Error).message, retryable: true });
