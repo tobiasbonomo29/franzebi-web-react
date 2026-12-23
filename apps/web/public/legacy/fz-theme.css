@@ -103,6 +103,7 @@ body.fz-app .elementor-heading-title {
 body.fz-app h1 { line-height: 1.05; }
 
 /* Títulos de sección: todos en la familia display de la marca (antes mezclaban Poppins y Oswald) */
+body.fz-app .elementor-widget-heading h1.elementor-heading-title,
 body.fz-app .elementor-widget-heading h2.elementor-heading-title,
 body.fz-app .elementor-widget-heading h3.elementor-heading-title,
 body.fz-app .elementor-widget-heading h4.elementor-heading-title,
@@ -222,7 +223,6 @@ body.fz-app .elementor-nav-menu--main .sub-menu {
   box-shadow: var(--fzt-shadow) !important;
   border: 1px solid var(--fzt-line) !important;
   padding: 6px 0 !important;
-  overflow: hidden;
 }
 body.fz-app .elementor-nav-menu--main .sub-menu .elementor-sub-item {
   font-family: var(--fzt-sans) !important;
@@ -494,9 +494,9 @@ body.fz-app .woocommerce-product-gallery .flex-control-thumbs img {
   transition: opacity var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-fast) var(--fzt-ease);
 }
 body.fz-app .woocommerce-product-gallery .flex-control-thumbs img.flex-active { box-shadow: 0 0 0 2px var(--fzt-purple); }
-body.fz-app .woocommerce-breadcrumb { font-size: 13.5px !important; color: var(--fzt-muted) !important; line-height: 1.6 !important; }
-body.fz-app .woocommerce-breadcrumb a { color: var(--fzt-muted) !important; text-decoration: none; }
-body.fz-app .woocommerce-breadcrumb a:hover { color: var(--fzt-purple) !important; text-decoration: underline; text-underline-offset: 3px; }
+body.fz-app.single-product .woocommerce-breadcrumb { font-size: 13.5px !important; color: var(--fzt-muted) !important; line-height: 1.6 !important; }
+body.fz-app.single-product .woocommerce-breadcrumb a { color: var(--fzt-muted) !important; text-decoration: none; }
+body.fz-app.single-product .woocommerce-breadcrumb a:hover { color: var(--fzt-purple) !important; text-decoration: underline; text-underline-offset: 3px; }
 body.fz-app .woocommerce-tabs ul.tabs li a,
 body.fz-app .woocommerce-Tabs-panel { font-family: var(--fzt-sans) !important; }
 body.fz-app .woocommerce-Tabs-panel { line-height: 1.7; }
@@ -544,10 +544,27 @@ body.fz-app #fz-checkout-root #order_review_heading { font-weight: 600 !importan
 body.fz-app #fz-checkout-root .wc_payment_method,
 body.fz-app #fz-checkout-root .woocommerce-shipping-methods li { transition: border-color var(--fzt-fast) var(--fzt-ease), background-color var(--fzt-fast) var(--fzt-ease); }
 body.fz-app #fz-checkout-root .order-total .amount { color: var(--fzt-purple) !important; }
-body.fz-app #fz-checkout-root #place_order:disabled { cursor: not-allowed; transform: none; box-shadow: none; }
+/* Deshabilitado hasta completar el formulario: en móvil se veía igual que habilitado */
+body.fz-app #fz-checkout-root #place_order:disabled { cursor: not-allowed; transform: none; box-shadow: none; opacity: .5 !important; }
 
 /* ---------------------------------------------------------------- Mi cuenta */
-body.fz-app .vamtam-tabs .vamtam-tab label { border-radius: var(--fzt-radius-sm); transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease); cursor: pointer; }
+body.fz-app .vamtam-tabs { gap: 6px; }
+body.fz-app .vamtam-tabs .vamtam-tab label {
+  border-radius: var(--fzt-radius-sm) var(--fzt-radius-sm) 0 0;
+  background-color: var(--fzt-bg-soft) !important;
+  color: var(--fzt-muted) !important;
+  box-shadow: inset 0 -1px 0 var(--fzt-line);
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-med) var(--fzt-ease);
+  cursor: pointer;
+}
+body.fz-app .vamtam-tabs .vamtam-tab label:hover { color: var(--fzt-purple) !important; }
+body.fz-app #login-tab:checked ~ .vamtam-tabs .vamtam-tab:first-child label,
+body.fz-app #register-tab:checked ~ .vamtam-tabs .vamtam-tab:last-child label {
+  background-color: var(--fzt-purple-50) !important;
+  color: var(--fzt-purple) !important;
+  box-shadow: inset 0 -2px 0 var(--fzt-purple);
+}
+body.fz-app .fz-mayorista__titulo { font-family: var(--fzt-display) !important; font-weight: 600 !important; letter-spacing: .01em; font-size: 24px !important; }
 body.fz-app .woocommerce-MyAccount-navigation ul li a { border-radius: var(--fzt-radius-sm); transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease); }
 body.fz-app .woocommerce-MyAccount-navigation ul li a:hover { background: var(--fzt-purple-50); color: var(--fzt-purple); }
 body.fz-app #customer_login h4 { font-weight: 600 !important; }
@@ -585,7 +602,6 @@ body.fz-app .wa__btn_popup_txt { border-radius: 10px !important; box-shadow: var
 @media (max-width: 767px) {
   /* En móvil el globo de texto tapaba precios y botones: queda sólo el botón */
   body.fz-app .wa__btn_popup_txt { display: none !important; }
-  body.fz-app .wa__btn_popup { right: 16px !important; bottom: 16px !important; }
 }
 
 /* ---------------------------------------------------------------- Aparición al hacer scroll (fz.js agrega .fz-reveal) */
