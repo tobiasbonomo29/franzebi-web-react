@@ -205,6 +205,21 @@
     }
   });
 
+  // El tema VamTam intercepta el click de "Añadir al carrito" de la ficha (AJAX a wc-ajax, que no existe).
+  // Con esta clase el tema lo omite y el submit lo maneja este script (data-fz-add-form).
+  $$(".elementor-widget-woocommerce-product-add-to-cart").forEach(function (w) { w.classList.add("vamtam-has-disable-theme-ajax-atc"); });
+
+  // Fondos de contenedores de Elementor: WP agregaba .e-lazyloaded con un observer inline que no se migró,
+  // y sin esa clase el CSS heredado oculta los background-image (p.ej. "Categorías Destacadas").
+  (function () {
+    var cons = $$(".e-con.e-parent:not(.e-lazyloaded)");
+    if (!("IntersectionObserver" in window)) { cons.forEach(function (c) { c.classList.add("e-lazyloaded"); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("e-lazyloaded"); io.unobserve(en.target); } });
+    }, { rootMargin: "200px 0px" });
+    cons.forEach(function (c) { io.observe(c); });
+  })();
+
   // Buscador: siempre busca productos (misma URL que WP: /?s=term&post_type=product)
   $$("form.dgwt-wcas-search-form").forEach(function (f) { f.setAttribute("action", "/"); });
 
