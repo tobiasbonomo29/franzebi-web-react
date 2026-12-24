@@ -201,7 +201,7 @@ export function CheckoutForm() {
                       <tr className="cart-subtotal"><th>Subtotal</th><td>{t && <Price cents={t.subtotalCents} />}</td></tr>
                       <tr className="woocommerce-shipping-totals shipping">
                         <th>Envío</th>
-                        <td data-title="Envío">
+                        <td data-title="Envío" colSpan={2}>
                           {quote?.motoUnavailableReason && dest.postcode && <p className="woocommerce-info fz-notice">{MOTO_REASON[quote.motoUnavailableReason]}</p>}
                           {quote?.correoUnavailable && <p className="woocommerce-info fz-notice">Correo Argentino no respondió. Reintentá en unos segundos o elegí otra opción.</p>}
                           <ul id="shipping_method" className="woocommerce-shipping-methods">

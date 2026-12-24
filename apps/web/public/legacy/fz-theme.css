@@ -299,6 +299,83 @@ body.fz-app .vamtam-elementor-menu-cart__header .item-count { font-family: var(-
 body.fz-app .elementor-menu-cart__product-name a { font-weight: 600; }
 body.fz-app .elementor-menu-cart__footer-buttons .elementor-button { border-radius: var(--fzt-radius-sm) !important; }
 
+/* Contenido del mini-carrito: foto a la izquierda, quitar discreto, total separado y botones a lo ancho */
+body.fz-app .widget_shopping_cart_content { padding: 8px 24px 24px; font-family: var(--fzt-sans); }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart { margin: 0 !important; padding: 0 !important; list-style: none; }
+body.fz-app .widget_shopping_cart_content .mini_cart_item {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 64px 1fr;
+  column-gap: 14px;
+  align-items: center;
+  padding: 14px 28px 14px 0 !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--fzt-line);
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item > a:not(.remove) {
+  display: contents !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fzt-text) !important;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item img {
+  grid-row: 1 / span 2;
+  width: 64px !important;
+  height: 80px !important;
+  object-fit: contain;
+  margin: 0 !important;
+  float: none !important;
+  border-radius: var(--fzt-radius-sm);
+  background: #F5F3F8;
+  mix-blend-mode: multiply;
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item .quantity { grid-column: 2; margin-top: 4px; font-size: 13.5px; color: var(--fzt-muted); }
+body.fz-app .widget_shopping_cart_content .mini_cart_item .quantity .amount { color: var(--fzt-text); font-weight: 600; }
+body.fz-app .widget_shopping_cart_content .mini_cart_item a.remove {
+  position: absolute !important;
+  top: 12px !important;
+  right: 0 !important;
+  left: auto !important;
+  width: 24px !important;
+  height: 24px !important;
+  line-height: 22px !important;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 18px !important;
+  color: var(--fzt-muted) !important;
+  background: transparent !important;
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item a.remove:hover { background: #FEF3F2 !important; color: #B42318 !important; }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 !important;
+  padding: 16px 0 !important;
+  font-size: 15px;
+  border: 0 !important;
+}
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__total .amount { font-weight: 700; font-size: 17px; color: var(--fzt-ink); }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__buttons { display: flex !important; flex-direction: column-reverse; gap: 10px; margin: 0 !important; padding: 0 !important; }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__buttons .button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-height: 48px;
+  margin: 0 !important;
+  border-radius: var(--fzt-radius-sm) !important;
+}
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__buttons .button:not(.checkout) {
+  background: #fff !important;
+  color: var(--fzt-purple) !important;
+  box-shadow: inset 0 0 0 1px #CFC8DF !important;
+}
+
 /* ---------------------------------------------------------------- Botones */
 body.fz-app .button,
 body.fz-app button.button,
@@ -418,6 +495,23 @@ body.fz-app p.no-comments {
 }
 body.fz-app .woocommerce-info::before,
 body.fz-app .woocommerce-message::before { color: var(--fzt-purple) !important; }
+/* El glifo "info" de la fuente de WooCommerce se veía como una ventana vacía: círculo con "i" */
+body.fz-app .woocommerce-info:not(.cart-empty)::before {
+  content: "i" !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  width: 20px;
+  height: 20px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--fzt-purple);
+  color: #fff !important;
+  top: 50% !important;
+  transform: translateY(-50%);
+}
 body.fz-app .woocommerce-error { border-left-color: #B42318 !important; background: #FEF3F2 !important; }
 body.fz-app .woocommerce-error::before { color: #B42318 !important; }
 
@@ -773,6 +867,35 @@ body.fz-app #fz-checkout-root #order_review_heading { font-weight: 600 !importan
 body.fz-app #fz-checkout-root .wc_payment_method,
 body.fz-app #fz-checkout-root .woocommerce-shipping-methods li { transition: border-color var(--fzt-fast) var(--fzt-ease), background-color var(--fzt-fast) var(--fzt-ease); }
 body.fz-app #fz-checkout-root .order-total .amount { color: var(--fzt-purple) !important; }
+/* Métodos de envío: el precio quedaba fuera del recuadro (position:absolute del tema) y la entrega
+   estimada caía en la columna de 22 px del radio (una palabra por línea) */
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li label .amount { position: static !important; margin-left: auto; }
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li .fz-eta { grid-column: 2; grid-row: 2; margin: 0 !important; color: var(--fzt-muted); font-size: 13px; line-height: 1.4; }
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li .fz-eta small { font-size: inherit; }
+/* La fila de envío oculta su <th>; su celda abarca las dos columnas (colSpan={2} en CheckoutForm) */
+/* Medios de pago en escritorio: recuadros como los de envío (en móvil el CSS heredado ya los encuadra) */
+@media (min-width: 768px) {
+  body.fz-app #fz-checkout-root #payment ul.wc_payment_methods { list-style: none; margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 12px;
+    row-gap: 10px;
+    align-items: center;
+    margin: 0 0 10px !important;
+    padding: 14px 16px !important;
+    border: 1px solid #ece8f1;
+    border-radius: var(--fzt-radius);
+    background: #fff;
+    transition: border-color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-fast) var(--fzt-ease);
+  }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method:hover { border-color: #d9c3e6; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method:has(input:checked) { border-color: var(--fzt-purple); box-shadow: 0 4px 14px rgba(74, 50, 126, .10); }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method > input { grid-column: 1; grid-row: 1; margin: 0 !important; width: 18px; height: 18px; cursor: pointer; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method > label { grid-column: 2; grid-row: 1; display: block !important; width: auto !important; padding: 0 !important; margin: 0 !important; font-weight: 600; color: var(--fzt-text); cursor: pointer; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method > .payment_box { grid-column: 2; grid-row: 2; width: auto !important; margin: 0 !important; font-size: 14px; line-height: 1.6; }
+}
+
 /* Deshabilitado hasta completar el formulario: en móvil se veía igual que habilitado */
 body.fz-app #fz-checkout-root #place_order:disabled { cursor: not-allowed; transform: none; box-shadow: none; opacity: .5 !important; }
 
