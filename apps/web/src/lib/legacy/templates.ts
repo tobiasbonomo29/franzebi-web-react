@@ -63,6 +63,8 @@ const COPY: Array<[string, string]> = [
   ["Sorry! We can’t find the content you’re looking for.\nTry to search again or go back to", "Puede que el enlace haya cambiado o que el producto ya no esté disponible.\nProbá buscarlo o volvé a la"],
   ['<a href="/">Home Page</a>', '<a href="/">página de inicio</a>'],
   ['<span class="font-h4 label">Cart</span>', '<span class="font-h4 label">Carrito</span>'],
+  // Texto del botón "volver arriba" del tema (oculto por su CSS; sin ese CSS se veía un "top" suelto bajo el footer)
+  ['<div id="scroll-to-top-text">top</div>', '<div id="scroll-to-top-text" class="screen-reader-text">Volver arriba</div>'],
   // Barra superior: un solo aviso -> beneficios rotativos (patrón de Juleriaque/Rouge). Textos según las FAQ.
   ["5% DESCUENTO PAGANDO EN EFECTIVO RETIRANDO POR EL LOCAL\t", BENEFITS + "\t"],
 ];
