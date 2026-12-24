@@ -1,0 +1,985 @@
+/*
+ * Franzebi — capa de diseño sobre la réplica de WordPress/Elementor.
+ * Se carga DESPUÉS de todo el CSS heredado (y de fz.css): no toca el CSS mirrored, sólo lo refina.
+ *
+ * Tipografía: dos familias autoalojadas (sin Google Fonts en runtime).
+ *   - Oswald (display): la que ya usaba la marca en H1 y títulos; se ajusta peso, interletrado y escala.
+ *   - Inter (texto/UI): reemplaza la mezcla Catamaran/Open Sans/Poppins/Montserrat/Nunito por una sola
+ *     familia muy legible en pantallas, con cifras tabulares para precios.
+ *   El CSS heredado nombra esas familias en cientos de reglas (muchas con !important). En lugar de pisarlas
+ *   una por una, los nombres heredados se declaran aquí como alias de Inter/Oswald con size-adjust, así
+ *   cada regla original cae en la nueva tipografía sin tocar íconos (eicons, Font Awesome, theme-icons).
+ *
+ * Colores: exactamente los de la marca (kit de Elementor): púrpura #4A327E, pervinca #857AFF,
+ * medianoche #14112E, azul tinta #0A1E33, crema #EBE4DA.
+ *
+ * Movimiento: transiciones de 150–250 ms con curva suave; aparición sutil al hacer scroll (fz.js);
+ * todo se desactiva con prefers-reduced-motion.
+ */
+
+/* ---------------------------------------------------------------- Fuentes */
+@font-face { font-family: "FZ Sans"; src: url("/legacy/fonts/inter-latin.woff2") format("woff2"); font-weight: 300 800; font-style: normal; font-display: swap; unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD; }
+@font-face { font-family: "FZ Sans"; src: url("/legacy/fonts/inter-italic-latin.woff2") format("woff2"); font-weight: 300 800; font-style: italic; font-display: swap; }
+@font-face { font-family: "FZ Display"; src: url("/legacy/fonts/oswald-latin.woff2") format("woff2"); font-weight: 300 700; font-style: normal; font-display: swap; }
+
+/* Alias de las familias heredadas (ver nota arriba). size-adjust compensa la diferencia de x-height. */
+@font-face { font-family: "Oswald"; src: url("/legacy/fonts/oswald-latin.woff2") format("woff2"); font-weight: 200 700; font-display: swap; }
+@font-face { font-family: "Pacifico"; src: url("/legacy/fonts/oswald-latin.woff2") format("woff2"); font-weight: 200 900; font-display: swap; }
+@font-face { font-family: "Catamaran"; src: url("/legacy/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; size-adjust: 94%; }
+@font-face { font-family: "Open Sans"; src: url("/legacy/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; size-adjust: 97%; }
+@font-face { font-family: "Open Sans"; src: url("/legacy/fonts/inter-italic-latin.woff2") format("woff2"); font-weight: 100 900; font-style: italic; font-display: swap; size-adjust: 97%; }
+@font-face { font-family: "Poppins"; src: url("/legacy/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; size-adjust: 100%; }
+@font-face { font-family: "Montserrat"; src: url("/legacy/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; size-adjust: 98%; }
+@font-face { font-family: "Nunito"; src: url("/legacy/fonts/inter-latin.woff2") format("woff2"); font-weight: 100 900; font-display: swap; size-adjust: 98%; }
+
+/* ---------------------------------------------------------------- Tokens */
+:root {
+  --fzt-purple: #4A327E;
+  --fzt-purple-700: #3B2766;
+  --fzt-purple-50: #F4F1FA;
+  --fzt-purple-100: #E9E3F5;
+  --fzt-periwinkle: #857AFF;
+  --fzt-midnight: #14112E;
+  --fzt-ink: #0A1E33;
+  --fzt-cream: #EBE4DA;
+  --fzt-text: #1F1A33;
+  --fzt-muted: #5B5670;
+  --fzt-line: #E6E2EE;
+  --fzt-surface: #FFFFFF;
+  --fzt-bg-soft: #F7F7F7;
+
+  --fzt-sans: "FZ Sans", "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --fzt-display: "FZ Display", "Oswald", "Arial Narrow", sans-serif;
+
+  --fzt-radius-sm: 8px;
+  --fzt-radius: 12px;
+  --fzt-radius-lg: 16px;
+  --fzt-shadow-sm: 0 1px 2px rgba(20, 17, 46, .06), 0 1px 3px rgba(20, 17, 46, .05);
+  --fzt-shadow: 0 6px 20px -6px rgba(20, 17, 46, .14), 0 2px 6px rgba(20, 17, 46, .05);
+  --fzt-shadow-lg: 0 18px 40px -14px rgba(74, 50, 126, .30);
+  --fzt-ring: 0 0 0 3px rgba(133, 122, 255, .45);
+
+  --fzt-ease: cubic-bezier(.2, .7, .2, 1);
+  --fzt-fast: 160ms;
+  --fzt-med: 240ms;
+}
+
+/* El rediseño previo del carrito usaba un violeta distinto (#60047C) al de la marca: se unifica */
+body.fz-app.woocommerce-cart {
+  --fz-purple: #4A327E;
+  --fz-purple-dark: #3B2766;
+  --fz-shadow: 0 10px 30px rgba(74, 50, 126, .08);
+}
+
+/* Las variables tipográficas del kit de Elementor apuntan a las nuevas familias */
+body.fz-app,
+body.fz-app .elementor-kit-4 {
+  --e-global-typography-vamtam_primary_font-font-family: var(--fzt-sans);
+  --e-global-typography-vamtam_h1-font-family: var(--fzt-display);
+  --e-global-typography-vamtam_h2-font-family: var(--fzt-display);
+  --e-global-typography-vamtam_h3-font-family: var(--fzt-display);
+  --e-global-typography-vamtam_h4-font-family: var(--fzt-display);
+  --e-global-typography-vamtam_h5-font-family: var(--fzt-display);
+  --e-global-typography-vamtam_h6-font-family: var(--fzt-sans);
+}
+
+/* ---------------------------------------------------------------- Base */
+body.fz-app {
+  font-family: var(--fzt-sans);
+  color: var(--fzt-text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11" 1, "ss03" 1;
+}
+body.fz-app p { line-height: 1.65; }
+body.fz-app ::selection { background: var(--fzt-purple); color: #fff; }
+
+body.fz-app h1, body.fz-app h2, body.fz-app h3,
+body.fz-app .elementor-heading-title {
+  text-wrap: balance;
+  letter-spacing: .005em;
+}
+body.fz-app h1 { line-height: 1.05; }
+
+/* Títulos de sección: todos en la familia display de la marca (antes mezclaban Poppins y Oswald) */
+body.fz-app .elementor-widget-heading h1.elementor-heading-title,
+body.fz-app .elementor-widget-heading h2.elementor-heading-title,
+body.fz-app .elementor-widget-heading h3.elementor-heading-title,
+body.fz-app .elementor-widget-heading h4.elementor-heading-title,
+body.fz-app .elementor-widget-heading h5.elementor-heading-title {
+  font-family: var(--fzt-display) !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+}
+
+/* Precios: cifras tabulares, peso firme */
+body.fz-app .price,
+body.fz-app .woocommerce-Price-amount,
+body.fz-app .amount {
+  font-family: var(--fzt-sans) !important;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.005em;
+}
+
+/* Foco visible y consistente (teclado), sin anillos al hacer click */
+body.fz-app a:focus-visible,
+body.fz-app button:focus-visible,
+body.fz-app input:focus-visible,
+body.fz-app select:focus-visible,
+body.fz-app textarea:focus-visible,
+body.fz-app [role="button"]:focus-visible,
+body.fz-app [tabindex]:focus-visible,
+body.fz-app summary:focus-visible {
+  outline: 2px solid var(--fzt-periwinkle) !important;
+  outline-offset: 2px !important;
+}
+body.fz-app :focus:not(:focus-visible) { outline: none; }
+
+body.fz-app a { transition: color var(--fzt-fast) var(--fzt-ease), background-color var(--fzt-fast) var(--fzt-ease), opacity var(--fzt-fast) var(--fzt-ease); }
+
+/* El contenido ocupa al menos el alto de la ventana: el footer no queda "flotando" en páginas cortas */
+body.fz-app #main { min-height: 50vh; }
+
+/* ---------------------------------------------------------------- Barra superior */
+body.fz-app .elementor-element-0672320 { letter-spacing: .06em; }
+body.fz-app .elementor-element-0672320 .elementor-heading-title,
+body.fz-app .elementor-element-0672320 p { font-family: var(--fzt-sans) !important; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .08em; }
+
+/* Beneficios rotativos (templates.ts reemplaza el aviso único). Sin movimiento reducido: solo el primero. */
+body.fz-app .fz-benefits {
+  position: relative;
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  height: 18px;
+  overflow: hidden;
+  text-align: center;
+  text-transform: uppercase;
+}
+body.fz-app .fz-benefits li {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  animation: fzt-benefit 20s infinite;
+}
+body.fz-app .fz-benefits li:nth-child(2) { animation-delay: 5s; }
+body.fz-app .fz-benefits li:nth-child(3) { animation-delay: 10s; }
+body.fz-app .fz-benefits li:nth-child(4) { animation-delay: 15s; }
+@keyframes fzt-benefit {
+  0% { opacity: 0; transform: translateY(6px); }
+  3%, 22% { opacity: 1; transform: none; }
+  25%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+/* Pantallas anchas: los cuatro a la vista, separados por un punto */
+@media (min-width: 1360px) {
+  body.fz-app .fz-benefits { display: flex; justify-content: center; overflow: visible; }
+  body.fz-app .fz-benefits li { position: static; flex: none; opacity: 1; animation: none; padding: 0 16px; font-size: 11px !important; letter-spacing: .05em; }
+  body.fz-app .fz-benefits li + li { border-left: 1px solid rgba(255, 255, 255, .28); }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 1359px) {
+  body.fz-app .fz-benefits li { animation: none; }
+  body.fz-app .fz-benefits li:first-child { opacity: 1; }
+}
+@media (max-width: 600px) {
+  body.fz-app .fz-benefits { height: 30px; }
+  body.fz-app .fz-benefits li { display: flex; align-items: center; justify-content: center; white-space: normal; line-height: 14px; font-size: 10.5px !important; letter-spacing: .06em; }
+}
+
+/* ---------------------------------------------------------------- Header */
+body.fz-app .elementor-location-header .elementor-sticky--active {
+  box-shadow: 0 1px 0 var(--fzt-line), 0 8px 24px -16px rgba(20, 17, 46, .25);
+  transition: box-shadow var(--fzt-med) var(--fzt-ease);
+}
+/* Móvil: la barra de búsqueda fija quedaba 6 px por debajo del header y el contenido se veía en el hueco */
+body.fz-app .elementor-element-730eb025.elementor-sticky--active {
+  top: 62px !important;
+  padding-bottom: 8px;
+  box-shadow: 0 8px 20px -14px rgba(20, 17, 46, .35);
+}
+
+/* Buscador */
+body.fz-app .dgwt-wcas-search-input {
+  border-radius: 10px !important;
+  border: 1px solid var(--fzt-line) !important;
+  background-color: var(--fzt-bg-soft) !important;
+  font-family: var(--fzt-sans) !important;
+  font-size: 15px !important;
+  color: var(--fzt-text) !important;
+  transition: border-color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-fast) var(--fzt-ease), background-color var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app .dgwt-wcas-search-input::placeholder { color: #7A7590 !important; opacity: 1; }
+body.fz-app .dgwt-wcas-search-input:hover { border-color: #CFC8DF !important; }
+body.fz-app .dgwt-wcas-search-input:focus {
+  background-color: #fff !important;
+  border-color: var(--fzt-purple) !important;
+  box-shadow: 0 0 0 3px rgba(74, 50, 126, .14) !important;
+  outline: none !important;
+}
+
+/* Cuenta y carrito */
+body.fz-app .elementor-location-header .elementor-icon-list-text,
+body.fz-app .elementor-location-header .elementor-button-text { font-weight: 600; letter-spacing: .08em; }
+body.fz-app .elementor-menu-cart__toggle .elementor-button-icon-qty,
+body.fz-app .elementor-menu-cart__toggle .elementor-button-icon[data-counter]::before {
+  font-family: var(--fzt-sans) !important;
+  font-weight: 700 !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Menú principal */
+body.fz-app .elementor-nav-menu--main .elementor-item {
+  font-family: var(--fzt-sans) !important;
+  font-weight: 600 !important;
+  letter-spacing: .01em;
+  position: relative;
+}
+body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 7px;
+  width: 22px;
+  height: 2px;
+  margin-left: -11px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0;
+  transform: scaleX(.3);
+  transition: transform var(--fzt-med) var(--fzt-ease), opacity var(--fzt-med) var(--fzt-ease);
+}
+body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item:hover::after,
+body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item:focus-visible::after,
+body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item.elementor-item-active::after {
+  opacity: 1;
+  transform: scaleX(1);
+}
+/* Primer nivel en versalitas espaciadas (patrón Juleriaque/Douglas); submenús en caja normal */
+@media (min-width: 1025px) {
+  body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item {
+    text-transform: uppercase;
+    font-size: 13px !important;
+    letter-spacing: .09em !important;
+  }
+}
+/* El ítem activo se veía "deshabilitado" (lila pálido); ahora blanco con indicador. El hover mantiene el lila. */
+body.fz-app .elementor-location-header .elementor-nav-menu--main .elementor-nav-menu li.menu-item > a.elementor-item.elementor-item-active { color: #fff !important; }
+
+/* Submenús desplegables */
+body.fz-app .elementor-nav-menu--main .sub-menu {
+  border-radius: var(--fzt-radius) !important;
+  box-shadow: var(--fzt-shadow) !important;
+  border: 1px solid var(--fzt-line) !important;
+  padding: 6px 0 !important;
+}
+body.fz-app .elementor-nav-menu--main .sub-menu .elementor-sub-item {
+  font-family: var(--fzt-sans) !important;
+  font-size: 14px !important;
+  font-weight: 500 !important;
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease), padding-left var(--fzt-med) var(--fzt-ease);
+}
+body.fz-app .elementor-nav-menu--main .sub-menu .elementor-sub-item:hover { background-color: var(--fzt-purple-50) !important; color: var(--fzt-purple) !important; }
+
+/* Menú móvil (hamburguesa) */
+body.fz-app .elementor-menu-toggle { border-radius: 10px !important; transition: background-color var(--fzt-fast) var(--fzt-ease); }
+body.fz-app .elementor-nav-menu--dropdown { border-radius: 0 0 var(--fzt-radius) var(--fzt-radius); box-shadow: var(--fzt-shadow); }
+body.fz-app .elementor-nav-menu--dropdown .elementor-item,
+body.fz-app .elementor-nav-menu--dropdown .elementor-sub-item { font-family: var(--fzt-sans) !important; font-weight: 500 !important; }
+
+/* Mini-carrito lateral */
+body.fz-app .elementor-menu-cart__main { box-shadow: -12px 0 40px -12px rgba(20, 17, 46, .3); }
+body.fz-app .vamtam-elementor-menu-cart__header .label,
+body.fz-app .vamtam-elementor-menu-cart__header .item-count { font-family: var(--fzt-display) !important; font-weight: 600; }
+body.fz-app .elementor-menu-cart__product-name a { font-weight: 600; }
+body.fz-app .elementor-menu-cart__footer-buttons .elementor-button { border-radius: var(--fzt-radius-sm) !important; }
+
+/* Contenido del mini-carrito: foto a la izquierda, quitar discreto, total separado y botones a lo ancho */
+body.fz-app .widget_shopping_cart_content { padding: 8px 24px 24px; font-family: var(--fzt-sans); }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart { margin: 0 !important; padding: 0 !important; list-style: none; }
+body.fz-app .widget_shopping_cart_content .mini_cart_item {
+  position: relative;
+  display: grid !important;
+  grid-template-columns: 64px 1fr;
+  column-gap: 14px;
+  align-items: center;
+  padding: 14px 28px 14px 0 !important;
+  margin: 0 !important;
+  border-bottom: 1px solid var(--fzt-line);
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item > a:not(.remove) {
+  display: contents !important;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--fzt-text) !important;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item img {
+  grid-row: 1 / span 2;
+  width: 64px !important;
+  height: 80px !important;
+  object-fit: contain;
+  margin: 0 !important;
+  float: none !important;
+  border-radius: var(--fzt-radius-sm);
+  background: #F5F3F8;
+  mix-blend-mode: multiply;
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item .quantity { grid-column: 2; margin-top: 4px; font-size: 13.5px; color: var(--fzt-muted); }
+body.fz-app .widget_shopping_cart_content .mini_cart_item .quantity .amount { color: var(--fzt-text); font-weight: 600; }
+body.fz-app .widget_shopping_cart_content .mini_cart_item a.remove {
+  position: absolute !important;
+  top: 12px !important;
+  right: 0 !important;
+  left: auto !important;
+  width: 24px !important;
+  height: 24px !important;
+  line-height: 22px !important;
+  text-align: center;
+  border-radius: 50%;
+  font-size: 18px !important;
+  color: var(--fzt-muted) !important;
+  background: transparent !important;
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app .widget_shopping_cart_content .mini_cart_item a.remove:hover { background: #FEF3F2 !important; color: #B42318 !important; }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 0 !important;
+  padding: 16px 0 !important;
+  font-size: 15px;
+  border: 0 !important;
+}
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__total .amount { font-weight: 700; font-size: 17px; color: var(--fzt-ink); }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__buttons { display: flex !important; flex-direction: column-reverse; gap: 10px; margin: 0 !important; padding: 0 !important; }
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__buttons .button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 100% !important;
+  min-height: 48px;
+  margin: 0 !important;
+  border-radius: var(--fzt-radius-sm) !important;
+}
+body.fz-app .widget_shopping_cart_content .woocommerce-mini-cart__buttons .button:not(.checkout) {
+  background: #fff !important;
+  color: var(--fzt-purple) !important;
+  box-shadow: inset 0 0 0 1px #CFC8DF !important;
+}
+
+/* ---------------------------------------------------------------- Botones */
+body.fz-app .button,
+body.fz-app button.button,
+body.fz-app a.button,
+body.fz-app input[type="submit"],
+body.fz-app .elementor-button,
+body.fz-app .woocommerce-button,
+body.fz-app .checkout-button,
+body.fz-app #place_order,
+body.fz-app .single_add_to_cart_button {
+  border-radius: var(--fzt-radius-sm) !important;
+  border-style: solid !important;
+  font-family: var(--fzt-display) !important;
+  font-weight: 500 !important;
+  letter-spacing: .035em !important;
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease), border-color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-med) var(--fzt-ease), transform var(--fzt-med) var(--fzt-ease) !important;
+}
+body.fz-app .button:hover,
+body.fz-app input[type="submit"]:hover,
+body.fz-app .elementor-button:hover,
+body.fz-app .checkout-button:hover,
+body.fz-app #place_order:not(:disabled):hover,
+body.fz-app .single_add_to_cart_button:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 18px -10px rgba(74, 50, 126, .7);
+}
+body.fz-app .button:active,
+body.fz-app .elementor-button:active,
+body.fz-app .single_add_to_cart_button:active { transform: translateY(0); box-shadow: none; transition-duration: 60ms !important; }
+
+/* Botones primarios: púrpura de marca en todos (el de "Finalizar compra" usaba otro tono y borde punteado) */
+body.fz-app .single_add_to_cart_button,
+body.fz-app .checkout-button,
+body.fz-app a.checkout-button,
+body.fz-app .wc-proceed-to-checkout .button,
+body.fz-app #place_order,
+body.fz-app .woocommerce-form-login__submit,
+body.fz-app .woocommerce-form-register__submit,
+body.fz-app li.product .add_to_cart_button,
+body.fz-app li.product .vamtam-add-to-cart-wrap .button {
+  background-color: var(--fzt-purple) !important;
+  border: 1px solid var(--fzt-purple) !important;
+  color: #fff !important;
+  outline: none;
+}
+body.fz-app .single_add_to_cart_button:hover,
+body.fz-app .checkout-button:hover,
+body.fz-app .wc-proceed-to-checkout .button:hover,
+body.fz-app #place_order:not(:disabled):hover,
+body.fz-app .woocommerce-form-login__submit:hover,
+body.fz-app .woocommerce-form-register__submit:hover,
+body.fz-app li.product .add_to_cart_button:hover,
+body.fz-app li.product .vamtam-add-to-cart-wrap .button:hover {
+  background-color: var(--fzt-purple-700) !important;
+  border-color: var(--fzt-purple-700) !important;
+}
+body.fz-app .single_add_to_cart_button { font-size: 17px !important; }
+
+/* Estado de carga del "Añadir al carrito" (lo pone fz.js) */
+body.fz-app .button.loading { opacity: .75; pointer-events: none; }
+body.fz-app .added_to_cart.wc-forward {
+  display: inline-block;
+  margin-top: .5em;
+  font-weight: 600;
+  color: var(--fzt-purple);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- Formularios */
+body.fz-app input[type="text"],
+body.fz-app input[type="email"],
+body.fz-app input[type="tel"],
+body.fz-app input[type="password"],
+body.fz-app input[type="number"],
+body.fz-app input[type="search"],
+body.fz-app select,
+body.fz-app textarea,
+body.fz-app .select2-container .select2-selection,
+body.fz-app .elementor-field-textual {
+  font-family: var(--fzt-sans) !important;
+  border-radius: var(--fzt-radius-sm) !important;
+  transition: border-color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-fast) var(--fzt-ease), background-color var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app input[type="text"]:focus,
+body.fz-app input[type="email"]:focus,
+body.fz-app input[type="tel"]:focus,
+body.fz-app input[type="password"]:focus,
+body.fz-app input[type="number"]:focus,
+body.fz-app select:focus,
+body.fz-app textarea:focus,
+body.fz-app .elementor-field-textual:focus {
+  border-color: var(--fzt-purple) !important;
+  box-shadow: 0 0 0 3px rgba(74, 50, 126, .14) !important;
+  outline: none !important;
+}
+body.fz-app ::placeholder { color: #8A85A0; opacity: 1; }
+body.fz-app label { font-family: var(--fzt-sans); }
+body.fz-app input[type="checkbox"],
+body.fz-app input[type="radio"] { accent-color: var(--fzt-purple); }
+
+/* ---------------------------------------------------------------- Avisos de WooCommerce */
+body.fz-app .woocommerce-message,
+body.fz-app .woocommerce-info,
+body.fz-app .woocommerce-error,
+body.fz-app .woocommerce-noreviews,
+body.fz-app p.no-comments {
+  border-radius: var(--fzt-radius) !important;
+  border: 1px solid var(--fzt-line) !important;
+  border-left: 4px solid var(--fzt-purple) !important;
+  background: var(--fzt-purple-50) !important;
+  color: var(--fzt-text) !important;
+  font-family: var(--fzt-sans) !important;
+  font-size: 15px;
+  line-height: 1.5;
+  animation: fz-fade-up var(--fzt-med) var(--fzt-ease) both;
+}
+body.fz-app .woocommerce-info::before,
+body.fz-app .woocommerce-message::before { color: var(--fzt-purple) !important; }
+/* El glifo "info" de la fuente de WooCommerce se veía como una ventana vacía: círculo con "i" */
+body.fz-app .woocommerce-info:not(.cart-empty)::before {
+  content: "i" !important;
+  font-family: Georgia, "Times New Roman", serif !important;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 13px !important;
+  line-height: 20px !important;
+  width: 20px;
+  height: 20px;
+  text-align: center;
+  border-radius: 50%;
+  background: var(--fzt-purple);
+  color: #fff !important;
+  top: 50% !important;
+  transform: translateY(-50%);
+}
+body.fz-app .woocommerce-error { border-left-color: #B42318 !important; background: #FEF3F2 !important; }
+body.fz-app .woocommerce-error::before { color: #B42318 !important; }
+
+/* ---------------------------------------------------------------- Tarjetas de producto */
+body.fz-app ul.products li.product {
+  border-radius: var(--fzt-radius) !important;
+  border-color: var(--fzt-line) !important;
+  background: #fff;
+  overflow: hidden;
+  transition: box-shadow var(--fzt-med) var(--fzt-ease), transform var(--fzt-med) var(--fzt-ease), border-color var(--fzt-med) var(--fzt-ease);
+}
+@media (hover: hover) {
+  body.fz-app ul.products li.product:hover {
+    border-color: var(--fzt-purple-100) !important;
+    box-shadow: var(--fzt-shadow);
+    transform: translateY(-3px);
+  }
+  body.fz-app ul.products li.product:hover .woocommerce-loop-product__link img { transform: scale(1.035); }
+}
+body.fz-app ul.products li.product .woocommerce-loop-product__link img {
+  transition: transform 400ms var(--fzt-ease);
+  transform-origin: 50% 60%;
+}
+/* Título de tarjeta: MARCA en versalitas finas, nombre debajo y chips de tamaño/tipo
+   (patrón Douglas / Juleriaque). render.ts parte el nombre; el h2 conserva el texto completo. */
+body.fz-app ul.products li.product .woocommerce-loop-product__title {
+  font-family: var(--fzt-sans) !important;
+  font-weight: 500 !important;
+  font-size: 13.5px !important;
+  line-height: 1.4 !important;
+  letter-spacing: .01em !important;
+  color: var(--fzt-text) !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+  min-height: 0 !important;
+  margin: 0 0 10px !important;
+  text-transform: none !important;
+}
+body.fz-app ul.products li.product .fz-card-brand {
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fzt-purple);
+}
+body.fz-app ul.products li.product .fz-card-name {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.8em;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  font-size: 13px;
+  color: var(--fzt-text);
+}
+body.fz-app ul.products li.product .fz-card-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+body.fz-app .fz-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid #CFC8DF;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fzt-muted);
+  background: #fff;
+  white-space: nowrap;
+}
+body.fz-app .fz-chip--decant { border-color: var(--fzt-purple-100); background: var(--fzt-purple-50); color: var(--fzt-purple); }
+body.fz-app ul.products li.product a:hover .fz-card-name { color: var(--fzt-purple); }
+
+/* Contenido: marca/nombre primero, precio debajo (antes el precio iba arriba del nombre) */
+body.fz-app ul.products li.product .vamtam-product-content { padding: 14px 0 0 !important; text-align: left !important; }
+body.fz-app ul.products li.product .vamtam-product-content > a { order: 1; flex-grow: 0 !important; }
+body.fz-app ul.products li.product .vamtam-product-content > .price { order: 2; }
+body.fz-app ul.products li.product .price {
+  font-weight: 700 !important;
+  color: var(--fzt-ink) !important;
+  font-size: 18px !important;
+  letter-spacing: -.005em;
+}
+body.fz-app ul.products li.product .price .woocommerce-Price-amount { font-weight: 700 !important; }
+
+/* Foto sobre un fondo uniforme y suave; multiply funde el blanco de las fotos con el fondo */
+body.fz-app ul.products li.product > a.woocommerce-loop-product__link:first-of-type,
+body.fz-app ul.products li.product > .woocommerce-loop-product__link:first-child {
+  position: relative;
+  display: block;
+  background: #F5F3F8;
+  overflow: hidden;
+}
+body.fz-app ul.products li.product > a.woocommerce-loop-product__link img { mix-blend-mode: multiply; }
+
+/* Badges sobrios sobre la foto */
+body.fz-app .fz-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-family: var(--fzt-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  pointer-events: none;
+}
+body.fz-app .fz-badge--out { background: #fff; color: var(--fzt-muted); border: 1px solid var(--fzt-line); }
+body.fz-app .fz-badge--request { background: var(--fzt-midnight); color: #fff; }
+
+/* Selector de cantidad de la grilla */
+body.fz-app .custom-quantity-wrapper .quantity-selector {
+  border-radius: var(--fzt-radius-sm) !important;
+  overflow: hidden;
+}
+body.fz-app .custom-quantity-wrapper .qty-btn {
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease);
+  font-family: var(--fzt-sans) !important;
+}
+body.fz-app .custom-quantity-wrapper .qty-btn:hover { background-color: var(--fzt-purple) !important; color: #fff !important; }
+body.fz-app .custom-quantity-wrapper .qty-input { font-variant-numeric: tabular-nums; font-family: var(--fzt-sans) !important; }
+
+/* Sin stock / consulta */
+body.fz-app li.product.outofstock .woocommerce-loop-product__link img { filter: saturate(.85); }
+/* "Leer más" de productos sin stock: botón secundario, para no competir con "Añadir al carrito" */
+body.fz-app ul.products li.product.outofstock .vamtam-add-to-cart-wrap .button {
+  background: #fff !important;
+  color: var(--fzt-purple) !important;
+  box-shadow: inset 0 0 0 1px #CFC8DF !important;
+}
+body.fz-app ul.products li.product.outofstock .vamtam-add-to-cart-wrap .button:hover { background: var(--fzt-purple-50) !important; box-shadow: inset 0 0 0 1px var(--fzt-purple) !important; }
+body.fz-app .franzebi-whatsapp-consulta { background-color: #1F8F3A !important; border-color: #1F8F3A !important; color: #fff !important; }
+body.fz-app .franzebi-whatsapp-consulta:hover { background-color: #18752F !important; border-color: #18752F !important; }
+
+/* Pestañas de "Productos Destacados" */
+body.fz-app .elementor-tab-title,
+body.fz-app .vamtam-tabs .vamtam-tab,
+body.fz-app .elementor-tab-desktop-title { font-family: var(--fzt-sans) !important; font-weight: 600 !important; border-radius: 999px; transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease); }
+
+/* "Ver Todo" y enlaces de acción */
+body.fz-app .elementor-widget-button .elementor-button-link:not(.elementor-size-md):not(.elementor-size-lg) .elementor-button-text { letter-spacing: .02em; }
+
+/* Flechas y bullets de carruseles */
+body.fz-app .elementor-swiper-button { transition: transform var(--fzt-fast) var(--fzt-ease), opacity var(--fzt-fast) var(--fzt-ease); }
+body.fz-app .elementor-swiper-button:hover { transform: scale(1.12); }
+body.fz-app .swiper-pagination-bullet { transition: width var(--fzt-med) var(--fzt-ease), background-color var(--fzt-med) var(--fzt-ease), opacity var(--fzt-med) var(--fzt-ease); }
+body.fz-app .swiper-pagination-bullet-active { width: 22px !important; border-radius: 999px !important; }
+
+/* Tarjeta de beneficios de la home: ocupaba todo el ancho (borde y radio contra los bordes de la ventana).
+   Se alinea al contenedor como franja sobria de beneficios (patrón Rouge/Douglas). */
+body.fz-app .elementor-element-a977e4c {
+  width: auto !important;
+  max-width: min(1260px, calc(100% - 32px)) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  border-color: var(--fzt-line) !important;
+  background-color: #FBFAFD !important;
+  box-shadow: none !important;
+  border-radius: var(--fzt-radius) !important;
+}
+body.fz-app .elementor-element-a977e4c > .e-con-inner { padding: 22px 28px !important; }
+body.fz-app .elementor-element-a977e4c .elementor-icon-box-title { font-size: 17px !important; letter-spacing: .01em; }
+body.fz-app .elementor-element-a977e4c .elementor-icon-box-icon i { color: var(--fzt-purple); }
+@media (max-width: 767px) {
+  body.fz-app .elementor-element-a977e4c > .e-con-inner { padding: 20px !important; gap: 18px !important; }
+  body.fz-app .elementor-element-a977e4c .elementor-icon-box-wrapper { flex-direction: row !important; align-items: flex-start !important; text-align: left !important; }
+  body.fz-app .elementor-element-a977e4c .elementor-icon-box-icon { margin-top: 2px !important; }
+  /* Pestañas de productos: se desplazan en horizontal; el degradé indica que hay más */
+  body.fz-app .elementor-tabs-wrapper { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); scrollbar-width: none; }
+}
+
+/* Categorías destacadas (tarjetas con fondo) */
+body.fz-app .elementor-widget-n-carousel .swiper-slide a.e-con {
+  transition: transform var(--fzt-med) var(--fzt-ease), box-shadow var(--fzt-med) var(--fzt-ease);
+}
+body.fz-app .elementor-widget-n-carousel .swiper-slide a.e-con:hover { transform: translateY(-3px); box-shadow: var(--fzt-shadow); }
+
+/* ---------------------------------------------------------------- Archivo (shop / categoría / búsqueda) */
+body.fz-app .woocommerce-result-count { color: var(--fzt-muted) !important; font-size: 14px !important; }
+body.fz-app .woocommerce-ordering select,
+body.fz-app .woocommerce-ordering .woocommerce-ordering__button { border-radius: var(--fzt-radius-sm) !important; }
+body.fz-app .woocommerce-pagination .page-numbers li .page-numbers,
+body.fz-app nav.woocommerce-pagination ul li a,
+body.fz-app nav.woocommerce-pagination ul li span {
+  border-radius: var(--fzt-radius-sm) !important;
+  font-variant-numeric: tabular-nums;
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app nav.woocommerce-pagination ul li span.current { background: var(--fzt-purple) !important; color: #fff !important; }
+body.fz-app nav.woocommerce-pagination ul li a:hover { background: var(--fzt-purple-50) !important; color: var(--fzt-purple) !important; }
+
+/* Filtro de precios */
+body.fz-app .berocket_single_filter_widget .bapf_head h3,
+body.fz-app .bapf_sfilter .bapf_head h3 { font-family: var(--fzt-display) !important; font-weight: 500 !important; letter-spacing: .02em; }
+body.fz-app .fz-price-filter input[type="number"] { min-height: 40px; padding: 6px 10px; border: 1px solid var(--fzt-line); }
+
+/* ---------------------------------------------------------------- Ficha de producto */
+body.fz-app.single-product .product_title,
+body.fz-app.single-product h1 {
+  font-weight: 600 !important;
+  letter-spacing: .01em !important;
+}
+body.fz-app.single-product .elementor-widget-woocommerce-product-price .price,
+body.fz-app.single-product .summary .price { font-weight: 700 !important; }
+body.fz-app.single-product .woocommerce-product-details__short-description,
+body.fz-app.single-product .elementor-widget-woocommerce-product-short-description { line-height: 1.7; color: var(--fzt-text); }
+body.fz-app .stock.in-stock { border-radius: 999px !important; font-weight: 600 !important; }
+body.fz-app.single-product form.cart .quantity input.qty {
+  border-radius: var(--fzt-radius-sm) !important;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+/* Cantidad + botón: el botón ocupa todo el ancho disponible también en móvil */
+body.fz-app.single-product form.cart[data-fz-add-form] { display: flex !important; align-items: stretch; gap: 10px; }
+body.fz-app.single-product form.cart[data-fz-add-form]::before,
+body.fz-app.single-product form.cart[data-fz-add-form]::after { display: none !important; }
+body.fz-app.single-product form.cart[data-fz-add-form] .quantity { flex: 0 0 auto; margin: 0 !important; }
+body.fz-app.single-product form.cart[data-fz-add-form] .single_add_to_cart_button { flex: 1 1 auto; width: auto !important; margin: 0 !important; }
+body.fz-app .woocommerce-product-gallery {
+  border-radius: var(--fzt-radius-lg);
+  overflow: hidden;
+}
+body.fz-app .woocommerce-product-gallery .flex-control-thumbs img {
+  border-radius: var(--fzt-radius-sm);
+  transition: opacity var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app .woocommerce-product-gallery .flex-control-thumbs img.flex-active { box-shadow: 0 0 0 2px var(--fzt-purple); }
+body.fz-app.single-product .woocommerce-breadcrumb { font-size: 13.5px !important; color: var(--fzt-muted) !important; line-height: 1.6 !important; }
+body.fz-app.single-product .woocommerce-breadcrumb a { color: var(--fzt-muted) !important; text-decoration: none; }
+body.fz-app.single-product .woocommerce-breadcrumb a:hover { color: var(--fzt-purple) !important; text-decoration: underline; text-underline-offset: 3px; }
+body.fz-app .woocommerce-tabs ul.tabs li a,
+body.fz-app .woocommerce-Tabs-panel { font-family: var(--fzt-sans) !important; }
+body.fz-app .woocommerce-Tabs-panel { line-height: 1.7; }
+
+/* Chips de tamaño/tipo bajo el precio */
+body.fz-app .fz-pdp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+body.fz-app .fz-pdp-tags .fz-chip { height: 26px; padding: 0 12px; font-size: 11.5px; }
+
+/* Acordeones envíos / pagos / mayorista (patrón de ficha de Douglas/Sephora) */
+body.fz-app .fz-pdp-info { margin-top: 26px; border-top: 1px solid var(--fzt-line); }
+body.fz-app .fz-acc { border-bottom: 1px solid var(--fzt-line); }
+body.fz-app .fz-acc summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 2px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--fzt-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fzt-text);
+}
+body.fz-app .fz-acc summary::-webkit-details-marker { display: none; }
+body.fz-app .fz-acc summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--fzt-med) var(--fzt-ease);
+}
+body.fz-app .fz-acc[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+body.fz-app .fz-acc summary:hover { color: var(--fzt-purple); }
+body.fz-app .fz-acc__body { padding: 0 2px 16px; font-size: 14.5px; line-height: 1.65; color: var(--fzt-muted); }
+body.fz-app .fz-acc__body p { margin: 0 0 8px; }
+body.fz-app .fz-acc__body p:last-child { margin-bottom: 0; }
+body.fz-app .fz-acc__body strong { color: var(--fzt-text); font-weight: 600; }
+body.fz-app .fz-pdp-info__more { margin: 14px 0 0; font-size: 14px; }
+body.fz-app .fz-pdp-info__more a { color: var(--fzt-purple) !important; text-decoration: underline; text-underline-offset: 3px; }
+/* El bloque fijo "Medios de pago" de la plantilla queda incluido en el acordeón */
+body.fz-app.single-product .elementor-element-b357d81 { display: none !important; }
+
+/* Móvil: "Añadir al carrito" fijo abajo mientras se lee la ficha (fz.js marca .fz-cta-fixed) */
+@media (max-width: 767px) {
+  body.fz-app.single-product.fz-cta-fixed form.cart[data-fz-add-form] {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    margin: 0 !important;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #fff;
+    box-shadow: 0 -8px 24px -12px rgba(20, 17, 46, .3);
+    animation: fzt-cta-in var(--fzt-med) var(--fzt-ease);
+  }
+  body.fz-app.single-product.fz-cta-fixed .vamtam-scroll-to-top,
+  body.fz-app.single-product.fz-cta-fixed #wa,
+  body.fz-app.single-product.fz-cta-fixed .wa__btn_popup { bottom: 84px !important; transition: bottom var(--fzt-med) var(--fzt-ease); }
+}
+@keyframes fzt-cta-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  body.fz-app.single-product.fz-cta-fixed form.cart[data-fz-add-form] { animation: none; }
+}
+
+/* ---------------------------------------------------------------- Carrito */
+body.fz-app .woocommerce-cart-form .shop_table,
+body.fz-app .cart_totals,
+body.fz-app .shop_table.woocommerce-checkout-review-order-table {
+  border-radius: var(--fzt-radius-lg) !important;
+}
+body.fz-app .woocommerce-cart-form .shop_table thead th { letter-spacing: .08em; font-size: 12px !important; font-weight: 700 !important; }
+/* Encabezado "Precio" (renombrado por CSS con font-size:0) quedaba 2 px más arriba que los demás */
+body.fz-app.woocommerce-cart table.cart thead th.product-subtotal { line-height: 0 !important; vertical-align: middle !important; }
+body.fz-app.woocommerce-cart table.cart thead th.product-subtotal::after { display: inline-block; line-height: 1.5; letter-spacing: .08em; font-weight: 700; }
+body.fz-app .woocommerce-cart-form .product-name a { font-weight: 600; color: var(--fzt-text) !important; }
+body.fz-app .woocommerce-cart-form .product-name a:hover { color: var(--fzt-purple) !important; }
+body.fz-app .woocommerce-cart-form .product-remove a.remove { transition: color var(--fzt-fast) var(--fzt-ease), transform var(--fzt-fast) var(--fzt-ease); }
+body.fz-app .woocommerce-cart-form .product-remove a.remove:hover { color: #B42318 !important; transform: scale(1.1); }
+body.fz-app .cart_totals h2 { font-weight: 600 !important; }
+body.fz-app .cart_totals .order-total .amount { color: var(--fzt-purple) !important; }
+/* Carrito vacío: bloque centrado (antes aviso y botón quedaban desalineados en una fila) */
+body.fz-app .wc-empty-cart-message,
+body.fz-app .woocommerce:has(> .wc-empty-cart-message) > .return-to-shop { flex: 1 1 100%; width: 100%; padding: 0 20px; box-sizing: border-box; }
+body.fz-app .cart-empty.woocommerce-info {
+  display: block !important;
+  box-sizing: border-box;
+  max-width: 520px;
+  width: auto !important;
+  margin: 64px auto 20px !important;
+  text-align: center;
+  padding: 28px 24px !important;
+  border: 1px solid var(--fzt-purple-100) !important;
+  font-size: 17px !important;
+  font-weight: 500;
+  float: none !important;
+}
+body.fz-app .cart-empty.woocommerce-info::before { display: none !important; }
+body.fz-app p.return-to-shop { text-align: center; float: none !important; margin: 0 auto 64px !important; padding: 0 !important; display: block !important; width: 100%; }
+body.fz-app .return-to-shop .button { background: var(--fzt-purple) !important; border: 1px solid var(--fzt-purple) !important; color: #fff !important; }
+body.fz-app .return-to-shop .button:hover { background: var(--fzt-purple-700) !important; }
+
+/* ---------------------------------------------------------------- Checkout (React dentro del markup heredado) */
+body.fz-app #fz-checkout-root h3,
+body.fz-app #fz-checkout-root #order_review_heading { font-weight: 600 !important; letter-spacing: .02em; }
+body.fz-app #fz-checkout-root .wc_payment_method,
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li { transition: border-color var(--fzt-fast) var(--fzt-ease), background-color var(--fzt-fast) var(--fzt-ease); }
+body.fz-app #fz-checkout-root .order-total .amount { color: var(--fzt-purple) !important; }
+/* Métodos de envío: el precio quedaba fuera del recuadro (position:absolute del tema) y la entrega
+   estimada caía en la columna de 22 px del radio (una palabra por línea) */
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li label .amount { position: static !important; margin-left: auto; }
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li .fz-eta { grid-column: 2; grid-row: 2; margin: 0 !important; color: var(--fzt-muted); font-size: 13px; line-height: 1.4; }
+body.fz-app #fz-checkout-root .woocommerce-shipping-methods li .fz-eta small { font-size: inherit; }
+/* La fila de envío oculta su <th>; su celda abarca las dos columnas (colSpan={2} en CheckoutForm) */
+/* Medios de pago en escritorio: recuadros como los de envío (en móvil el CSS heredado ya los encuadra) */
+@media (min-width: 768px) {
+  body.fz-app #fz-checkout-root #payment ul.wc_payment_methods { list-style: none; margin: 0 0 6px !important; padding: 0 !important; border: 0 !important; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method {
+    display: grid;
+    grid-template-columns: 22px 1fr;
+    column-gap: 12px;
+    row-gap: 10px;
+    align-items: center;
+    margin: 0 0 10px !important;
+    padding: 14px 16px !important;
+    border: 1px solid #ece8f1;
+    border-radius: var(--fzt-radius);
+    background: #fff;
+    transition: border-color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-fast) var(--fzt-ease);
+  }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method:hover { border-color: #d9c3e6; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method:has(input:checked) { border-color: var(--fzt-purple); box-shadow: 0 4px 14px rgba(74, 50, 126, .10); }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method > input { grid-column: 1; grid-row: 1; margin: 0 !important; width: 18px; height: 18px; cursor: pointer; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method > label { grid-column: 2; grid-row: 1; display: block !important; width: auto !important; padding: 0 !important; margin: 0 !important; font-weight: 600; color: var(--fzt-text); cursor: pointer; }
+  body.fz-app #fz-checkout-root #payment li.wc_payment_method > .payment_box { grid-column: 2; grid-row: 2; width: auto !important; margin: 0 !important; font-size: 14px; line-height: 1.6; }
+}
+
+/* Deshabilitado hasta completar el formulario: en móvil se veía igual que habilitado */
+body.fz-app #fz-checkout-root #place_order:disabled { cursor: not-allowed; transform: none; box-shadow: none; opacity: .5 !important; }
+
+/* ---------------------------------------------------------------- Mi cuenta */
+body.fz-app .vamtam-tabs { gap: 6px; }
+body.fz-app .vamtam-tabs .vamtam-tab label {
+  border-radius: var(--fzt-radius-sm) var(--fzt-radius-sm) 0 0;
+  background-color: var(--fzt-bg-soft) !important;
+  color: var(--fzt-muted) !important;
+  box-shadow: inset 0 -1px 0 var(--fzt-line);
+  transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease), box-shadow var(--fzt-med) var(--fzt-ease);
+  cursor: pointer;
+}
+body.fz-app .vamtam-tabs .vamtam-tab label:hover { color: var(--fzt-purple) !important; }
+body.fz-app #login-tab:checked ~ .vamtam-tabs .vamtam-tab:first-child label,
+body.fz-app #register-tab:checked ~ .vamtam-tabs .vamtam-tab:last-child label {
+  background-color: var(--fzt-purple-50) !important;
+  color: var(--fzt-purple) !important;
+  box-shadow: inset 0 -2px 0 var(--fzt-purple);
+}
+body.fz-app .fz-mayorista__titulo { font-family: var(--fzt-display) !important; font-weight: 600 !important; letter-spacing: .01em; font-size: 24px !important; }
+body.fz-app .woocommerce-MyAccount-navigation ul li a { border-radius: var(--fzt-radius-sm); transition: background-color var(--fzt-fast) var(--fzt-ease), color var(--fzt-fast) var(--fzt-ease); }
+body.fz-app .woocommerce-MyAccount-navigation ul li a:hover { background: var(--fzt-purple-50); color: var(--fzt-purple); }
+body.fz-app #customer_login h4 { font-weight: 600 !important; }
+body.fz-app #customer_login h5 { font-family: var(--fzt-sans) !important; font-weight: 400 !important; color: var(--fzt-muted) !important; letter-spacing: 0 !important; text-transform: none !important; }
+body.fz-app .woocommerce-LostPassword a { font-family: var(--fzt-sans) !important; font-weight: 600 !important; }
+
+/* ---------------------------------------------------------------- FAQ (toggle) */
+body.fz-app .elementor-toggle .elementor-tab-title {
+  font-family: var(--fzt-display) !important;
+  border-radius: 0;
+  transition: color var(--fzt-fast) var(--fzt-ease);
+}
+body.fz-app .elementor-toggle .elementor-tab-title:hover .elementor-toggle-title { color: var(--fzt-purple) !important; }
+body.fz-app .elementor-toggle .elementor-toggle-icon { transition: transform var(--fzt-med) var(--fzt-ease); }
+body.fz-app .elementor-toggle .elementor-tab-content { line-height: 1.7; color: var(--fzt-text); }
+
+/* ---------------------------------------------------------------- Footer */
+body.fz-app .elementor-location-footer .elementor-heading-title { letter-spacing: .02em; }
+body.fz-app .elementor-location-footer a { text-decoration: none; }
+body.fz-app .elementor-location-footer a:hover .elementor-icon-list-text,
+body.fz-app .elementor-location-footer a:hover { color: #fff !important; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+body.fz-app .elementor-location-footer .elementor-icon-list-text,
+body.fz-app .elementor-location-footer p,
+body.fz-app .elementor-location-footer .elementor-widget-text-editor { letter-spacing: 0 !important; }
+/* Íconos sociales negros sobre púrpura: contraste insuficiente */
+body.fz-app .elementor-location-footer .elementor-icon-list-icon i,
+body.fz-app .elementor-location-footer .elementor-icon-list-icon svg { color: #fff !important; fill: #fff !important; opacity: .9; }
+body.fz-app .elementor-location-footer .elementor-icon-list-item { transition: transform var(--fzt-fast) var(--fzt-ease); }
+body.fz-app .elementor-location-footer .elementor-icon-list-item:hover { transform: translateX(2px); }
+
+/* ---------------------------------------------------------------- WhatsApp flotante */
+body.fz-app .wa__btn_popup_icon { box-shadow: 0 10px 24px -8px rgba(31, 143, 58, .55) !important; transition: transform var(--fzt-med) var(--fzt-ease) !important; }
+body.fz-app .wa__btn_popup:hover .wa__btn_popup_icon { transform: scale(1.06); }
+body.fz-app .wa__btn_popup_txt { border-radius: 10px !important; box-shadow: var(--fzt-shadow) !important; font-family: var(--fzt-sans) !important; }
+@media (max-width: 767px) {
+  /* En móvil el globo de texto tapaba precios y botones: queda sólo el botón */
+  body.fz-app .wa__btn_popup_txt { display: none !important; }
+}
+
+/* ---------------------------------------------------------------- Aparición al hacer scroll (fz.js agrega .fz-reveal) */
+@keyframes fz-fade-up { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+html.fz-motion .fz-reveal { opacity: 0; transform: translateY(14px); }
+html.fz-motion .fz-reveal.is-in {
+  opacity: 1;
+  transform: none;
+  transition: opacity 520ms var(--fzt-ease), transform 620ms var(--fzt-ease);
+  transition-delay: var(--fzt-delay, 0ms);
+}
+
+/* Animaciones de entrada de Elementor: más cortas y discretas */
+body.fz-app .animated { animation-duration: 600ms !important; animation-timing-function: var(--fzt-ease) !important; }
+body.fz-app .animated.fadeIn { animation-name: fz-fade-up !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  html.fz-motion .fz-reveal, html.fz-motion .fz-reveal.is-in { opacity: 1 !important; transform: none !important; transition: none !important; }
+  body.fz-app *, body.fz-app *::before, body.fz-app *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+  body.fz-app .elementor-invisible { visibility: visible !important; }
+  body.fz-app ul.products li.product:hover,
+  body.fz-app .button:hover,
+  body.fz-app .elementor-button:hover { transform: none !important; }
+}

@@ -205,6 +205,97 @@
     }
   });
 
+  // El tema VamTam intercepta el click de "Añadir al carrito" de la ficha (AJAX a wc-ajax, que no existe).
+  // Con esta clase el tema lo omite y el submit lo maneja este script (data-fz-add-form).
+  $$(".elementor-widget-woocommerce-product-add-to-cart").forEach(function (w) { w.classList.add("vamtam-has-disable-theme-ajax-atc"); });
+
+  // Ficha en móvil: cuando el formulario de compra queda por encima de la pantalla, se fija abajo
+  // (body.fz-cta-fixed, estilos en fz-theme.css). El contenedor reserva su alto para que nada salte.
+  (function () {
+    var form = document.querySelector("body.single-product form.cart[data-fz-add-form]");
+    if (!form || !("IntersectionObserver" in window) || !window.matchMedia) return;
+    var mq = window.matchMedia("(max-width: 767px)");
+    var holder = form.parentElement;
+    var io = new IntersectionObserver(function (entries) {
+      var en = entries[0];
+      var fix = mq.matches && !en.isIntersecting && en.boundingClientRect.top < 0;
+      if (fix === document.body.classList.contains("fz-cta-fixed")) return;
+      if (fix) holder.style.minHeight = holder.offsetHeight + "px";
+      else holder.style.removeProperty("min-height");
+      document.body.classList.toggle("fz-cta-fixed", fix);
+    });
+    io.observe(holder);
+  })();
+
+  // Fondos de contenedores de Elementor: WP agregaba .e-lazyloaded con un observer inline que no se migró,
+  // y sin esa clase el CSS heredado oculta los background-image (p.ej. "Categorías Destacadas").
+  (function () {
+    var cons = $$(".e-con.e-parent:not(.e-lazyloaded)");
+    if (!("IntersectionObserver" in window)) { cons.forEach(function (c) { c.classList.add("e-lazyloaded"); }); return; }
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { en.target.classList.add("e-lazyloaded"); io.unobserve(en.target); } });
+    }, { rootMargin: "200px 0px" });
+    cons.forEach(function (c) { io.observe(c); });
+  })();
+
+  // Foto que no carga (p.ej. origen de medios caído): placeholder propio en vez del ícono roto del navegador
+  function imgFallback(img) {
+    if (img.dataset.fzFallback) return;
+    img.dataset.fzFallback = "1";
+    img.removeAttribute("srcset");
+    img.src = "/placeholder-producto.svg";
+  }
+  $$("li.product img, .woocommerce-product-gallery img, .woocommerce-cart-form img, .elementor-menu-cart__product-image img").forEach(function (img) {
+    if (img.complete && img.naturalWidth === 0 && img.currentSrc) imgFallback(img);
+    else img.addEventListener("error", function () { imgFallback(img); }, { once: true });
+  });
+
+  // Aparición suave al hacer scroll (tarjetas y bloques del contenido). Respeta prefers-reduced-motion
+  // y sólo oculta lo que todavía no se ve: sin JS o sin IntersectionObserver todo queda visible.
+  (function () {
+    var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduce || !("IntersectionObserver" in window)) return;
+    var targets = [];
+    $$("#main ul.products").forEach(function (ul) {
+      // Las grillas con scroll horizontal (home) aparecen como bloque; las demás, tarjeta por tarjeta
+      if (getComputedStyle(ul).overflowX !== "visible") targets.push(ul);
+      else $$(":scope > li.product", ul).forEach(function (li, i) { li.style.setProperty("--fzt-delay", (i % 5) * 60 + "ms"); targets.push(li); });
+    });
+    $$("#main .elementor-widget-heading, #main .elementor-widget-icon-box, #main .elementor-toggle-item, #main .elementor-widget-n-carousel").forEach(function (el) { targets.push(el); });
+    var vh = window.innerHeight;
+    targets = targets.filter(function (el) { return el.getBoundingClientRect().top > vh; });
+    if (!targets.length) return;
+    document.documentElement.classList.add("fz-motion");
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        if (!en.isIntersecting) return;
+        var el = en.target;
+        el.classList.add("is-in");
+        io.unobserve(el);
+        // Terminada la entrada se limpian las clases para que no interfieran con el hover
+        setTimeout(function () { el.classList.remove("fz-reveal", "is-in"); el.style.removeProperty("--fzt-delay"); }, 900);
+      });
+    }, { rootMargin: "0px 0px -5% 0px", threshold: 0.01 });
+    targets.forEach(function (el) { el.classList.add("fz-reveal"); io.observe(el); });
+    // Respaldo: con un scroll muy rápido (tecla Fin, anclas) el observer puede no ver pasar un bloque;
+    // todo lo que ya quedó por encima del borde inferior se muestra igual.
+    var pending = targets.slice();
+    var ticking = false;
+    window.addEventListener("scroll", function () {
+      if (ticking || !pending.length) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        ticking = false;
+        var h = window.innerHeight;
+        pending = pending.filter(function (el) {
+          if (el.classList.contains("is-in") || !el.classList.contains("fz-reveal")) return false;
+          if (el.getBoundingClientRect().top < h) { el.classList.add("is-in"); io.unobserve(el); setTimeout(function () { el.classList.remove("fz-reveal", "is-in"); el.style.removeProperty("--fzt-delay"); }, 900); return false; }
+          return true;
+        });
+      });
+    }, { passive: true });
+  })();
+
   // Buscador: siempre busca productos (misma URL que WP: /?s=term&post_type=product)
   $$("form.dgwt-wcas-search-form").forEach(function (f) { f.setAttribute("action", "/"); });
 

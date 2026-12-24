@@ -4,7 +4,7 @@ import { JsonLd, breadcrumbLd } from "@/components/JsonLd";
 import { LegacyPage } from "@/components/LegacyPage";
 import { absoluteUrl } from "@/lib/catalog";
 import { env } from "@/lib/env";
-import { breadcrumb, esc, gallery, productGrid, productUrl, singleAddToCart, wcPrice } from "@/lib/legacy/render";
+import { breadcrumb, esc, gallery, productGrid, productInfo, productTags, productUrl, singleAddToCart, wcPrice } from "@/lib/legacy/render";
 import { allCategories, listProducts, productBySlug } from "@/lib/legacy/store";
 import { template } from "@/lib/legacy/templates";
 import { sanitizeHtml } from "@/lib/sanitize";
@@ -55,9 +55,9 @@ export default async function ProductPage({ params }: Props) {
     gallery: gallery(p.images, p.name),
     title: esc(p.name),
     sku: esc(p.sku),
-    price: `<p class="price">${p.retail_price_cents != null && !p.hide_price && p.sale_mode !== "on_request" ? wcPrice(p.retail_price_cents) : ""}</p>`,
+    price: `<p class="price">${p.retail_price_cents != null && !p.hide_price && p.sale_mode !== "on_request" ? wcPrice(p.retail_price_cents) : ""}</p>${productTags(p.name, p.catSlugs)}`,
     description: `<div class="vgblk-rw-wrapper limit-wrapper">${sanitizeHtml(p.description ?? p.short_description ?? "")}</div>`,
-    "add-to-cart": singleAddToCart(p, site),
+    "add-to-cart": singleAddToCart(p, site) + productInfo(),
     related: productGrid(related, 4, site),
   };
   const base = template("product").bodyClass.replace(/\bpostid-\d+\b/, `postid-${id}`);

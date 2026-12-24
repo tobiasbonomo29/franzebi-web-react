@@ -2,6 +2,8 @@ node_modules/
 .next/
 out/
 dist/
+# Assets heredados de WP que viven en carpetas dist/ (sin esto no se versionaban y faltaban en el deploy)
+!apps/web/public/**/dist/
 coverage/
 playwright-report/
 test-results/

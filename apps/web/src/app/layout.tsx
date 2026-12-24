@@ -28,10 +28,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   const site = env().SITE_URL;
   return (
     <html lang="es-AR" suppressHydrationWarning>
-      <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-      </head>
       <body suppressHydrationWarning>
         {children}
         <JsonLd data={{ "@context": "https://schema.org", "@type": "Organization", name: "Franzebi Imports", url: site, email: "franzebi.imports@gmail.com", telephone: "+54 9 11 2872-0954", sameAs: ["https://www.instagram.com/franzebi.imports/"] }} />
