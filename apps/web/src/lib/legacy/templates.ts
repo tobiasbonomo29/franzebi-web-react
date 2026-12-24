@@ -47,7 +47,7 @@ export function fill(html: string, values: Record<string, string>) {
  */
 const BENEFITS = `<ul class="fz-benefits" aria-label="Beneficios">${[
   "5% OFF en efectivo retirando por el local",
-  "Envío en el día en CABA y alrededores pagando antes de las 11:30",
+  "Envío en el día en CABA y alrededores pagando antes de las 11:30 (lunes a viernes)",
   "Envíos a todo el país por Correo Argentino",
   "Precio mayorista desde 10 perfumes árabes",
 ].map((t) => `<li>${t}</li>`).join("")}</ul>`;

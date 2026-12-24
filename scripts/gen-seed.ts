@@ -44,7 +44,7 @@ const settings: Record<string, { value: unknown; public: boolean }> = {
         },
         {
           q: "¿Cuánto demoran los envíos?",
-          a: "CABA y alrededores (moto): si el pago se acredita antes de las 11:30 hs, la entrega es en el día, de 16 a 22 hs. Si no, se entrega el siguiente día hábil.\nResto del país: por Correo Argentino, 2 a 4 días hábiles según la zona.",
+          a: "CABA y alrededores (moto): de lunes a viernes, si el pago se acredita antes de las 11:30 hs, la entrega es en el día, de 16 a 22 hs. Si no, se entrega el siguiente día hábil.\nResto del país: por Correo Argentino, 2 a 4 días hábiles según la zona.",
         },
         {
           q: "¿Cuánto cuesta el envío en moto?",
