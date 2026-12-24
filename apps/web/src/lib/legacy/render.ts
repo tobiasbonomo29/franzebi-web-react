@@ -47,6 +47,36 @@ export function onRequestWhatsApp(p: { name: string; sku: string; slug: string }
   return whatsappInquiryUrl({ name: p.name, sku: p.sku, url: new URL(productUrl(p.slug), siteUrl).toString() });
 }
 
+/**
+ * Datos de presentación de la tarjeta, derivados del nombre y de las categorías de marca
+ * (slugs "<marca>-arabe-fem", "<marca>-dis-masc", "<marca>-decant-fem"...). Sólo afecta cómo se
+ * muestra el nombre: si la marca no se reconoce, se muestra el nombre completo como antes.
+ */
+export interface CardMeta { brand: string | null; name: string; size: string | null; decant: boolean }
+const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&amp;|&/g, "").replace(/[^a-z0-9]+/g, "");
+
+export function cardMeta(fullName: string, catSlugs: string[] = []): CardMeta {
+  let rest = fullName.trim().replace(/\s+/g, " ");
+  const decant = /^decant\b/i.test(rest) || catSlugs.some((c) => /-decant-/.test(c) || c.startsWith("decants"));
+  rest = rest.replace(/^decant\s+/i, "");
+  // Tamaño al final ("100ML", "10 ML", "5ml")
+  let size: string | null = null;
+  const m = rest.match(/\s(\d+(?:[.,]\d+)?)\s?ML\b\.?$/i);
+  if (m) { size = `${m[1]} ml`; rest = rest.slice(0, m.index).trim(); }
+  // Marca: prefijo del nombre que coincide con una categoría de marca
+  let brand: string | null = null;
+  const candidates = catSlugs.map((c) => c.match(/^(.+)-(?:arabe|decant|dis)-(?:fem|masc|kids)$/)?.[1]).filter(Boolean) as string[];
+  const words = rest.split(" ");
+  for (const slug of candidates.sort((a, b) => b.length - a.length)) {
+    const target = norm(slug.replace(/-amp-/g, "-"));
+    for (let n = 1; n <= Math.min(4, words.length - 1); n++) {
+      if (norm(words.slice(0, n).join(" ")) === target) { brand = words.slice(0, n).join(" "); rest = words.slice(n).join(" "); break; }
+    }
+    if (brand) break;
+  }
+  return { brand, name: rest || fullName, size, decant };
+}
+
 /** <li> de la grilla (content-product.php del theme + snippet de cantidad). */
 export function productLi(p: LoopProduct, index: number, columns: number, siteUrl: string, opts: { lazy?: boolean } = {}) {
   const id = postId(p);
@@ -58,6 +88,13 @@ export function productLi(p: LoopProduct, index: number, columns: number, siteUr
   const thumb = p.thumb ? " has-post-thumbnail" : "";
   const name = esc(p.name);
   const link = (inner: string) => `<a href="${url}" class="woocommerce-LoopProduct-link woocommerce-loop-product__link">${inner}</a>`;
+  // Marca arriba, nombre y tamaño/tipo debajo (patrón de Douglas/Juleriaque); el h2 conserva todo el texto
+  const meta = cardMeta(p.name, p.catSlugs);
+  const chips = [meta.size ? `<span class="fz-chip">${esc(meta.size)}</span>` : "", meta.decant ? `<span class="fz-chip fz-chip--decant">Decant</span>` : ""].join("");
+  const title = meta.brand || meta.size || meta.decant
+    ? `${meta.brand ? `<span class="fz-card-brand">${esc(meta.brand)}</span> ` : ""}<span class="fz-card-name">${esc(meta.name)}</span>${chips ? ` <span class="fz-card-chips">${chips}</span>` : ""}`
+    : name;
+  const badge = p.sale_mode === "on_request" ? `<span class="fz-badge fz-badge--request">A pedido</span>` : !p.in_stock ? `<span class="fz-badge fz-badge--out">Sin stock</span>` : "";
 
   let price = "";
   let action = "";
@@ -82,8 +119,8 @@ export function productLi(p: LoopProduct, index: number, columns: number, siteUr
   }
 
   return `<li class="product type-product post-${id} status-publish${pos} ${stock}${cats}${thumb} shipping-taxable${purchasable ? " purchasable" : ""} product-type-simple">
-\t${link(`\t\t\t\t\t\t${loopImage(p, opts.lazy ?? index > 3)}\t\t\t\t\t`)}\t\t\t\t\t<div class="vamtam-product-content">
-\t\t\t\t\t${link(`<h2 class="woocommerce-loop-product__title">${name}</h2>\t\t\t\t\t\t\t\t\t`)}${price}\t\t\t\t\t</div>
+\t${link(`\t\t\t\t\t\t${badge}${loopImage(p, opts.lazy ?? index > 3)}\t\t\t\t\t`)}\t\t\t\t\t<div class="vamtam-product-content">
+\t\t\t\t\t${link(`<h2 class="woocommerce-loop-product__title">${title}</h2>\t\t\t\t\t\t\t\t\t`)}${price}\t\t\t\t\t</div>
 \t\t\t\t\t${action}\t<span id="woocommerce_loop_add_to_cart_link_describedby_${id}" class="screen-reader-text">
 \t\t\t</span>
 \t\t\t\t${qty}
@@ -259,4 +296,38 @@ ${items}
 \t\t<strong>Subtotal:</strong> ${wcPrice(subtotalCents)}\t</p>
 \t<p class="woocommerce-mini-cart__buttons buttons"><a href="/carrito/" class="button wc-forward">Ver carrito</a><a href="/checkout/" class="button checkout wc-forward">Finalizar compra</a></p>
 `;
+}
+
+/** Chips de tamaño / tipo debajo del precio en la ficha (mismo criterio que las tarjetas). */
+export function productTags(name: string, catSlugs: string[] = []) {
+  const m = cardMeta(name, catSlugs);
+  const chips = [m.size ? `<span class="fz-chip">${esc(m.size)}</span>` : "", m.decant ? `<span class="fz-chip fz-chip--decant">Decant</span>` : ""].filter(Boolean);
+  return chips.length ? `<div class="fz-pdp-tags">${chips.join("")}</div>` : "";
+}
+
+/**
+ * Acordeones de la ficha (envíos, pagos, mayorista) con los mismos textos que las FAQ.
+ * <details> nativo: funciona sin JS y es accesible por teclado.
+ */
+export function productInfo() {
+  const item = (title: string, body: string, open = false) =>
+    `<details class="fz-acc"${open ? " open" : ""}><summary>${title}</summary><div class="fz-acc__body">${body}</div></details>`;
+  return `<div class="fz-pdp-info">${[
+    item(
+      "Envíos y retiro",
+      `<p><strong>CABA y alrededores (moto):</strong> si el pago se acredita antes de las 11:30 hs, la entrega es en el día, de 16 a 22 hs. Si no, se entrega el siguiente día hábil.</p>
+<p><strong>Resto del país:</strong> por Correo Argentino, 2 a 4 días hábiles según la zona.</p>
+<p><strong>Retiro por el local:</strong> disponible para todas las zonas, sin costo.</p>
+<p>Todos los envíos se abonan por anticipado, por transferencia bancaria. El costo exacto se calcula en el checkout.</p>`,
+    ),
+    item(
+      "Medios de pago",
+      `<p>Transferencia bancaria y efectivo. El efectivo tiene <strong>5% de descuento</strong> y es únicamente al retirar tu pedido por el local.</p>`,
+    ),
+    item(
+      "Precio mayorista",
+      `<p>Funciona por puntos: cada perfume árabe suma 1 punto, cada perfume de diseñador 2 (1,5 en re-stock) y cada producto de cosmética 0,5. Los decants no suman.</p>
+<p>Primera compra mayorista: 10 puntos. Re-stock: 3 puntos. En el carrito ves cuántos puntos llevás.</p>`,
+    ),
+  ].join("")}<p class="fz-pdp-info__more"><a href="/faq/">Ver preguntas frecuentes</a></p></div>`;
 }

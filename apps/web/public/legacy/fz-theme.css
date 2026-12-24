@@ -146,6 +146,52 @@ body.fz-app .elementor-element-0672320 { letter-spacing: .06em; }
 body.fz-app .elementor-element-0672320 .elementor-heading-title,
 body.fz-app .elementor-element-0672320 p { font-family: var(--fzt-sans) !important; font-weight: 600 !important; font-size: 12px !important; letter-spacing: .08em; }
 
+/* Beneficios rotativos (templates.ts reemplaza el aviso único). Sin movimiento reducido: solo el primero. */
+body.fz-app .fz-benefits {
+  position: relative;
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  height: 18px;
+  overflow: hidden;
+  text-align: center;
+  text-transform: uppercase;
+}
+body.fz-app .fz-benefits li {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0 12px;
+  line-height: 18px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  animation: fzt-benefit 20s infinite;
+}
+body.fz-app .fz-benefits li:nth-child(2) { animation-delay: 5s; }
+body.fz-app .fz-benefits li:nth-child(3) { animation-delay: 10s; }
+body.fz-app .fz-benefits li:nth-child(4) { animation-delay: 15s; }
+@keyframes fzt-benefit {
+  0% { opacity: 0; transform: translateY(6px); }
+  3%, 22% { opacity: 1; transform: none; }
+  25%, 100% { opacity: 0; transform: translateY(-6px); }
+}
+/* Pantallas anchas: los cuatro a la vista, separados por un punto */
+@media (min-width: 1360px) {
+  body.fz-app .fz-benefits { display: flex; justify-content: center; overflow: visible; }
+  body.fz-app .fz-benefits li { position: static; flex: none; opacity: 1; animation: none; padding: 0 16px; font-size: 11px !important; letter-spacing: .05em; }
+  body.fz-app .fz-benefits li + li { border-left: 1px solid rgba(255, 255, 255, .28); }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 1359px) {
+  body.fz-app .fz-benefits li { animation: none; }
+  body.fz-app .fz-benefits li:first-child { opacity: 1; }
+}
+@media (max-width: 600px) {
+  body.fz-app .fz-benefits { height: 30px; }
+  body.fz-app .fz-benefits li { display: flex; align-items: center; justify-content: center; white-space: normal; line-height: 14px; font-size: 10.5px !important; letter-spacing: .06em; }
+}
+
 /* ---------------------------------------------------------------- Header */
 body.fz-app .elementor-location-header .elementor-sticky--active {
   box-shadow: 0 1px 0 var(--fzt-line), 0 8px 24px -16px rgba(20, 17, 46, .25);
@@ -213,6 +259,14 @@ body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-it
 body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item.elementor-item-active::after {
   opacity: 1;
   transform: scaleX(1);
+}
+/* Primer nivel en versalitas espaciadas (patrón Juleriaque/Douglas); submenús en caja normal */
+@media (min-width: 1025px) {
+  body.fz-app .elementor-nav-menu--main > .elementor-nav-menu > li > .elementor-item {
+    text-transform: uppercase;
+    font-size: 13px !important;
+    letter-spacing: .09em !important;
+  }
 }
 /* El ítem activo se veía "deshabilitado" (lila pálido); ahora blanco con indicador. El hover mantiene el lila. */
 body.fz-app .elementor-location-header .elementor-nav-menu--main .elementor-nav-menu li.menu-item > a.elementor-item.elementor-item-active { color: #fff !important; }
@@ -387,25 +441,102 @@ body.fz-app ul.products li.product .woocommerce-loop-product__link img {
   transition: transform 400ms var(--fzt-ease);
   transform-origin: 50% 60%;
 }
+/* Título de tarjeta: MARCA en versalitas finas, nombre debajo y chips de tamaño/tipo
+   (patrón Douglas / Juleriaque). render.ts parte el nombre; el h2 conserva el texto completo. */
 body.fz-app ul.products li.product .woocommerce-loop-product__title {
   font-family: var(--fzt-sans) !important;
   font-weight: 500 !important;
   font-size: 13.5px !important;
   line-height: 1.4 !important;
-  letter-spacing: .015em !important;
+  letter-spacing: .01em !important;
   color: var(--fzt-text) !important;
+  display: flex !important;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  -webkit-line-clamp: unset !important;
+  overflow: visible !important;
+  min-height: 0 !important;
+  margin: 0 0 10px !important;
+  text-transform: none !important;
+}
+body.fz-app ul.products li.product .fz-card-brand {
+  font-weight: 700;
+  font-size: 11.5px;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--fzt-purple);
+}
+body.fz-app ul.products li.product .fz-card-name {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
   min-height: 2.8em;
+  text-transform: uppercase;
+  letter-spacing: .02em;
+  font-size: 13px;
+  color: var(--fzt-text);
 }
-body.fz-app ul.products li.product a:hover .woocommerce-loop-product__title { color: var(--fzt-purple) !important; }
+body.fz-app ul.products li.product .fz-card-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+body.fz-app .fz-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 1px solid #CFC8DF;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--fzt-muted);
+  background: #fff;
+  white-space: nowrap;
+}
+body.fz-app .fz-chip--decant { border-color: var(--fzt-purple-100); background: var(--fzt-purple-50); color: var(--fzt-purple); }
+body.fz-app ul.products li.product a:hover .fz-card-name { color: var(--fzt-purple); }
+
+/* Contenido: marca/nombre primero, precio debajo (antes el precio iba arriba del nombre) */
+body.fz-app ul.products li.product .vamtam-product-content { padding: 14px 0 0 !important; text-align: left !important; }
+body.fz-app ul.products li.product .vamtam-product-content > a { order: 1; flex-grow: 0 !important; }
+body.fz-app ul.products li.product .vamtam-product-content > .price { order: 2; }
 body.fz-app ul.products li.product .price {
   font-weight: 700 !important;
   color: var(--fzt-ink) !important;
+  font-size: 18px !important;
+  letter-spacing: -.005em;
 }
 body.fz-app ul.products li.product .price .woocommerce-Price-amount { font-weight: 700 !important; }
+
+/* Foto sobre un fondo uniforme y suave; multiply funde el blanco de las fotos con el fondo */
+body.fz-app ul.products li.product > a.woocommerce-loop-product__link:first-of-type,
+body.fz-app ul.products li.product > .woocommerce-loop-product__link:first-child {
+  position: relative;
+  display: block;
+  background: #F5F3F8;
+  overflow: hidden;
+}
+body.fz-app ul.products li.product > a.woocommerce-loop-product__link img { mix-blend-mode: multiply; }
+
+/* Badges sobrios sobre la foto */
+body.fz-app .fz-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 2;
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-family: var(--fzt-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  line-height: 1.2;
+  pointer-events: none;
+}
+body.fz-app .fz-badge--out { background: #fff; color: var(--fzt-muted); border: 1px solid var(--fzt-line); }
+body.fz-app .fz-badge--request { background: var(--fzt-midnight); color: #fff; }
 
 /* Selector de cantidad de la grilla */
 body.fz-app .custom-quantity-wrapper .quantity-selector {
@@ -421,6 +552,13 @@ body.fz-app .custom-quantity-wrapper .qty-input { font-variant-numeric: tabular-
 
 /* Sin stock / consulta */
 body.fz-app li.product.outofstock .woocommerce-loop-product__link img { filter: saturate(.85); }
+/* "Leer más" de productos sin stock: botón secundario, para no competir con "Añadir al carrito" */
+body.fz-app ul.products li.product.outofstock .vamtam-add-to-cart-wrap .button {
+  background: #fff !important;
+  color: var(--fzt-purple) !important;
+  box-shadow: inset 0 0 0 1px #CFC8DF !important;
+}
+body.fz-app ul.products li.product.outofstock .vamtam-add-to-cart-wrap .button:hover { background: var(--fzt-purple-50) !important; box-shadow: inset 0 0 0 1px var(--fzt-purple) !important; }
 body.fz-app .franzebi-whatsapp-consulta { background-color: #1F8F3A !important; border-color: #1F8F3A !important; color: #fff !important; }
 body.fz-app .franzebi-whatsapp-consulta:hover { background-color: #18752F !important; border-color: #18752F !important; }
 
@@ -437,6 +575,29 @@ body.fz-app .elementor-swiper-button { transition: transform var(--fzt-fast) var
 body.fz-app .elementor-swiper-button:hover { transform: scale(1.12); }
 body.fz-app .swiper-pagination-bullet { transition: width var(--fzt-med) var(--fzt-ease), background-color var(--fzt-med) var(--fzt-ease), opacity var(--fzt-med) var(--fzt-ease); }
 body.fz-app .swiper-pagination-bullet-active { width: 22px !important; border-radius: 999px !important; }
+
+/* Tarjeta de beneficios de la home: ocupaba todo el ancho (borde y radio contra los bordes de la ventana).
+   Se alinea al contenedor como franja sobria de beneficios (patrón Rouge/Douglas). */
+body.fz-app .elementor-element-a977e4c {
+  width: auto !important;
+  max-width: min(1260px, calc(100% - 32px)) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  border-color: var(--fzt-line) !important;
+  background-color: #FBFAFD !important;
+  box-shadow: none !important;
+  border-radius: var(--fzt-radius) !important;
+}
+body.fz-app .elementor-element-a977e4c > .e-con-inner { padding: 22px 28px !important; }
+body.fz-app .elementor-element-a977e4c .elementor-icon-box-title { font-size: 17px !important; letter-spacing: .01em; }
+body.fz-app .elementor-element-a977e4c .elementor-icon-box-icon i { color: var(--fzt-purple); }
+@media (max-width: 767px) {
+  body.fz-app .elementor-element-a977e4c > .e-con-inner { padding: 20px !important; gap: 18px !important; }
+  body.fz-app .elementor-element-a977e4c .elementor-icon-box-wrapper { flex-direction: row !important; align-items: flex-start !important; text-align: left !important; }
+  body.fz-app .elementor-element-a977e4c .elementor-icon-box-icon { margin-top: 2px !important; }
+  /* Pestañas de productos: se desplazan en horizontal; el degradé indica que hay más */
+  body.fz-app .elementor-tabs-wrapper { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); scrollbar-width: none; }
+}
 
 /* Categorías destacadas (tarjetas con fondo) */
 body.fz-app .elementor-widget-n-carousel .swiper-slide a.e-con {
@@ -500,6 +661,74 @@ body.fz-app.single-product .woocommerce-breadcrumb a:hover { color: var(--fzt-pu
 body.fz-app .woocommerce-tabs ul.tabs li a,
 body.fz-app .woocommerce-Tabs-panel { font-family: var(--fzt-sans) !important; }
 body.fz-app .woocommerce-Tabs-panel { line-height: 1.7; }
+
+/* Chips de tamaño/tipo bajo el precio */
+body.fz-app .fz-pdp-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+body.fz-app .fz-pdp-tags .fz-chip { height: 26px; padding: 0 12px; font-size: 11.5px; }
+
+/* Acordeones envíos / pagos / mayorista (patrón de ficha de Douglas/Sephora) */
+body.fz-app .fz-pdp-info { margin-top: 26px; border-top: 1px solid var(--fzt-line); }
+body.fz-app .fz-acc { border-bottom: 1px solid var(--fzt-line); }
+body.fz-app .fz-acc summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 2px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--fzt-sans);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--fzt-text);
+}
+body.fz-app .fz-acc summary::-webkit-details-marker { display: none; }
+body.fz-app .fz-acc summary::after {
+  content: "";
+  flex: none;
+  width: 9px;
+  height: 9px;
+  margin-right: 4px;
+  border-right: 1.5px solid currentColor;
+  border-bottom: 1.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--fzt-med) var(--fzt-ease);
+}
+body.fz-app .fz-acc[open] summary::after { transform: translateY(2px) rotate(-135deg); }
+body.fz-app .fz-acc summary:hover { color: var(--fzt-purple); }
+body.fz-app .fz-acc__body { padding: 0 2px 16px; font-size: 14.5px; line-height: 1.65; color: var(--fzt-muted); }
+body.fz-app .fz-acc__body p { margin: 0 0 8px; }
+body.fz-app .fz-acc__body p:last-child { margin-bottom: 0; }
+body.fz-app .fz-acc__body strong { color: var(--fzt-text); font-weight: 600; }
+body.fz-app .fz-pdp-info__more { margin: 14px 0 0; font-size: 14px; }
+body.fz-app .fz-pdp-info__more a { color: var(--fzt-purple) !important; text-decoration: underline; text-underline-offset: 3px; }
+/* El bloque fijo "Medios de pago" de la plantilla queda incluido en el acordeón */
+body.fz-app.single-product .elementor-element-b357d81 { display: none !important; }
+
+/* Móvil: "Añadir al carrito" fijo abajo mientras se lee la ficha (fz.js marca .fz-cta-fixed) */
+@media (max-width: 767px) {
+  body.fz-app.single-product.fz-cta-fixed form.cart[data-fz-add-form] {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 999;
+    margin: 0 !important;
+    padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
+    background: #fff;
+    box-shadow: 0 -8px 24px -12px rgba(20, 17, 46, .3);
+    animation: fzt-cta-in var(--fzt-med) var(--fzt-ease);
+  }
+  body.fz-app.single-product.fz-cta-fixed .vamtam-scroll-to-top,
+  body.fz-app.single-product.fz-cta-fixed #wa,
+  body.fz-app.single-product.fz-cta-fixed .wa__btn_popup { bottom: 84px !important; transition: bottom var(--fzt-med) var(--fzt-ease); }
+}
+@keyframes fzt-cta-in { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  body.fz-app.single-product.fz-cta-fixed form.cart[data-fz-add-form] { animation: none; }
+}
 
 /* ---------------------------------------------------------------- Carrito */
 body.fz-app .woocommerce-cart-form .shop_table,
