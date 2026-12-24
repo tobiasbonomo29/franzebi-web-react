@@ -209,6 +209,24 @@
   // Con esta clase el tema lo omite y el submit lo maneja este script (data-fz-add-form).
   $$(".elementor-widget-woocommerce-product-add-to-cart").forEach(function (w) { w.classList.add("vamtam-has-disable-theme-ajax-atc"); });
 
+  // Ficha en móvil: cuando el formulario de compra queda por encima de la pantalla, se fija abajo
+  // (body.fz-cta-fixed, estilos en fz-theme.css). El contenedor reserva su alto para que nada salte.
+  (function () {
+    var form = document.querySelector("body.single-product form.cart[data-fz-add-form]");
+    if (!form || !("IntersectionObserver" in window) || !window.matchMedia) return;
+    var mq = window.matchMedia("(max-width: 767px)");
+    var holder = form.parentElement;
+    var io = new IntersectionObserver(function (entries) {
+      var en = entries[0];
+      var fix = mq.matches && !en.isIntersecting && en.boundingClientRect.top < 0;
+      if (fix === document.body.classList.contains("fz-cta-fixed")) return;
+      if (fix) holder.style.minHeight = holder.offsetHeight + "px";
+      else holder.style.removeProperty("min-height");
+      document.body.classList.toggle("fz-cta-fixed", fix);
+    });
+    io.observe(holder);
+  })();
+
   // Fondos de contenedores de Elementor: WP agregaba .e-lazyloaded con un observer inline que no se migró,
   // y sin esa clase el CSS heredado oculta los background-image (p.ej. "Categorías Destacadas").
   (function () {

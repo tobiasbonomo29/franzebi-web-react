@@ -45,6 +45,13 @@ export function fill(html: string, values: Record<string, string>) {
  * Textos de la plantilla del tema que quedaron en inglés en WordPress (login, 404, mini-carrito).
  * Se traducen al armar la página para que sobrevivan a una regeneración de las plantillas.
  */
+const BENEFITS = `<ul class="fz-benefits" aria-label="Beneficios">${[
+  "5% OFF en efectivo retirando por el local",
+  "Envío en el día en CABA y alrededores pagando antes de las 11:30",
+  "Envíos a todo el país por Correo Argentino",
+  "Precio mayorista desde 10 perfumes árabes",
+].map((t) => `<li>${t}</li>`).join("")}</ul>`;
+
 const COPY: Array<[string, string]> = [
   ['<label for="login-tab">Sign In</label>', '<label for="login-tab">Ingresar</label>'],
   ['value="Sign In">Sign In<i', 'value="Sign In">Ingresar<i'],
@@ -56,6 +63,8 @@ const COPY: Array<[string, string]> = [
   ["Sorry! We can’t find the content you’re looking for.\nTry to search again or go back to", "Puede que el enlace haya cambiado o que el producto ya no esté disponible.\nProbá buscarlo o volvé a la"],
   ['<a href="/">Home Page</a>', '<a href="/">página de inicio</a>'],
   ['<span class="font-h4 label">Cart</span>', '<span class="font-h4 label">Carrito</span>'],
+  // Barra superior: un solo aviso -> beneficios rotativos (patrón de Juleriaque/Rouge). Textos según las FAQ.
+  ["5% DESCUENTO PAGANDO EN EFECTIVO RETIRANDO POR EL LOCAL\t", BENEFITS + "\t"],
 ];
 
 export function localize(html: string) {
